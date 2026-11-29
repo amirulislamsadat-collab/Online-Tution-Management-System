@@ -1,0 +1,85 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const fmtDate = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const hhmm = (t) => String(t).slice(0, 5);
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">My Trial Slots</h2>
+        <p class="text-muted small mb-0">Publish, edit, and remove your available trial class slots.</p>
+      </div>
+      <a href="/discovery/trials/slots/new" class="btn btn-primary rounded-pill px-4 fw-semibold">
+        <i class="bi bi-plus-lg me-1"></i>Publish a Slot
+      </a>
+    </div>
+
+    <div class="otms-card p-3 p-md-4">
+      <% if (slots.length === 0) { %>
+        <div class="text-center py-5">
+          <i class="bi bi-calendar-plus fs-1 text-muted d-block mb-2"></i>
+          <h5 class="fw-bold">No trial slots yet</h5>
+          <p class="text-muted small mb-3">Publish a slot so students can try a class with you.</p>
+          <a href="/discovery/trials/slots/new" class="btn btn-primary rounded-pill px-4">Publish a Slot</a>
+        </div>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Subject</th>
+                <th>When</th>
+                <th>Mode</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% slots.forEach((slot) => { %>
+                <% const booking = slot.bookings && slot.bookings[0]; %>
+                <% const past = isPast(slot.date, slot.startTime); %>
+                <tr>
+                  <td class="fw-bold"><%= slot.subject %></td>
+                  <td>
+                    <div><%= fmtDate(slot.date) %></div>
+                    <div class="small text-muted"><%= hhmm(slot.startTime) %> &ndash; <%= hhmm(slot.endTime) %></div>
+                  </td>
+                  <td class="text-capitalize"><%= slot.mode === 'home' ? 'At home' : 'Online' %></td>
+                  <td>
+                    <% if (slot.status === 'booked' && booking) { %>
+                      <span class="badge rounded-pill badge-soft-warning">Booked (<%= booking.status %>)</span>
+                      <div class="small text-muted mt-1"><%= booking.student ? booking.student.name : '' %></div>
+                    <% } else if (past) { %>
+                      <span class="badge rounded-pill badge-soft-secondary">Expired</span>
+                    <% } else { %>
+                      <span class="badge rounded-pill badge-soft-success">Available</span>
+                    <% } %>
+                  </td>
+                  <td class="text-end">
+                    <% if (slot.status === 'available') { %>
+                      <% if (!past) { %>
+                        <a href="/discovery/trials/slots/<%= slot.id %>/edit" class="btn btn-sm btn-outline-primary rounded-pill">Edit</a>
+                      <% } %>
+                      <form action="/discovery/trials/slots/<%= slot.id %>/delete" method="POST" class="d-inline" data-confirm="Remove this trial slot?">
+                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Remove</button>
+                      </form>
+                    <% } else { %>
+                      <a href="/discovery/trials/requests" class="btn btn-sm btn-outline-secondary rounded-pill">View request</a>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

@@ -3,6 +3,8 @@ const User = require('../modules/common/models/User');
 const TuitionPost = require('../modules/tuition/models/TuitionPost');
 const TuitionApplication = require('../modules/tuition/models/TuitionApplication');
 const ActiveTuition = require('../modules/tuition/models/ActiveTuition');
+const TrialSlot = require('../modules/discovery/models/TrialSlot');
+const TrialBooking = require('../modules/discovery/models/TrialBooking');
 
 // User <-> TuitionPost (Student creates posts)
 User.hasMany(TuitionPost, { foreignKey: 'studentId', as: 'tuitionPosts' });
@@ -63,10 +65,29 @@ ActiveTuition.belongsTo(User, {
   as: 'tutor',
 });
 
+// Member 1 Module 1: Trial Class Booking
+User.hasMany(TrialSlot, { foreignKey: 'tutorId', as: 'trialSlots' });
+TrialSlot.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
+
+TrialSlot.hasMany(TrialBooking, {
+  foreignKey: 'slotId',
+  as: 'bookings',
+  onDelete: 'CASCADE',
+});
+TrialBooking.belongsTo(TrialSlot, { foreignKey: 'slotId', as: 'slot' });
+
+User.hasMany(TrialBooking, { foreignKey: 'studentId', as: 'studentTrialBookings' });
+TrialBooking.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
+
+User.hasMany(TrialBooking, { foreignKey: 'tutorId', as: 'tutorTrialBookings' });
+TrialBooking.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
+
 module.exports = {
   sequelize,
   User,
   TuitionPost,
   TuitionApplication,
   ActiveTuition,
+  TrialSlot,
+  TrialBooking,
 };

@@ -1,0 +1,68 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const v = (k, d) => (slot && slot[k] !== undefined && slot[k] !== null ? slot[k] : d);
+  const hhmm = (t) => String(t).slice(0, 5);
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+        <div class="otms-card p-4 p-md-5">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <h3 class="fw-bold mb-1"><%= isEdit ? 'Edit Trial Slot' : 'Publish a Trial Slot' %></h3>
+              <p class="text-muted small mb-0">Students can book this slot for a short trial class.</p>
+            </div>
+            <a href="/discovery/trials/my-slots" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Cancel</a>
+          </div>
+
+          <form action="<%= isEdit ? '/discovery/trials/slots/' + slot.id + '/edit' : '/discovery/trials/slots' %>" method="POST">
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="subject" class="form-label fw-semibold small">Subject *</label>
+                <input type="text" class="form-control" id="subject" name="subject" maxlength="120"
+                  value="<%= v('subject', '') %>" placeholder="e.g. Physics (HSC)" required />
+              </div>
+
+              <div class="col-md-4">
+                <label for="date" class="form-label fw-semibold small">Date *</label>
+                <input type="date" class="form-control" id="date" name="date" min="<%= today %>"
+                  value="<%= v('date', '') %>" required />
+              </div>
+              <div class="col-md-4">
+                <label for="startTime" class="form-label fw-semibold small">Start time *</label>
+                <input type="time" class="form-control" id="startTime" name="startTime"
+                  value="<%= v('startTime', '') ? hhmm(v('startTime', '')) : '' %>" required />
+              </div>
+              <div class="col-md-4">
+                <label for="endTime" class="form-label fw-semibold small">End time *</label>
+                <input type="time" class="form-control" id="endTime" name="endTime"
+                  value="<%= v('endTime', '') ? hhmm(v('endTime', '')) : '' %>" required />
+              </div>
+
+              <div class="col-12">
+                <label for="mode" class="form-label fw-semibold small">Mode *</label>
+                <select class="form-select" id="mode" name="mode" required>
+                  <option value="online" <%= v('mode', 'online') === 'online' ? 'selected' : '' %>>Online</option>
+                  <option value="home" <%= v('mode', 'online') === 'home' ? 'selected' : '' %>>At home</option>
+                </select>
+              </div>
+
+              <div class="col-12 d-grid mt-2">
+                <button type="submit" class="btn btn-primary rounded-pill fw-semibold py-2">
+                  <%= isEdit ? 'Save Changes' : 'Publish Slot' %>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
