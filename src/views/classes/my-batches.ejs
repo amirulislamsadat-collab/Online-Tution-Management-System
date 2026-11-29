@@ -1,0 +1,158 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const enrolled = batches.filter((b) => b.myStatus === 'enrolled');
+  const waiting = batches.filter((b) => b.myStatus === 'waitlisted');
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">My Batches</h2>
+        <p class="text-muted small mb-0">
+          <%= currentUser.role === 'tutor' ? 'Manage your group batches and their waitlists.' : 'Batches you have joined and batches you are waiting for.' %>
+        </p>
+      </div>
+      <% if (currentUser.role === 'tutor') { %>
+        <a href="/classes/batches/new" class="btn btn-primary rounded-pill px-4 fw-semibold">
+          <i class="bi bi-plus-lg me-1"></i>Create Batch
+        </a>
+      <% } else { %>
+        <a href="/classes/batches" class="btn btn-primary rounded-pill px-4 fw-semibold">
+          <i class="bi bi-search me-1"></i>Browse Batches
+        </a>
+      <% } %>
+    </div>
+
+    <% if (currentUser.role === 'tutor') { %>
+      <div class="otms-card p-3 p-md-4">
+        <% if (batches.length === 0) { %>
+          <div class="text-center py-5">
+            <i class="bi bi-people fs-1 text-muted d-block mb-2"></i>
+            <h5 class="fw-bold">No batches yet</h5>
+            <p class="text-muted small mb-3">Create a batch so several students can learn together.</p>
+            <a href="/classes/batches/new" class="btn btn-primary rounded-pill px-4">Create Batch</a>
+          </div>
+        <% } else { %>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Batch</th>
+                  <th>Schedule</th>
+                  <th>Fee</th>
+                  <th>Seats</th>
+                  <th>Waiting</th>
+                  <th class="text-end"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% batches.forEach((b) => { %>
+                  <tr>
+                    <td>
+                      <div class="fw-bold"><%= b.subject %></div>
+                      <div class="small text-muted"><%= b.classLevel %></div>
+                    </td>
+                    <td class="small"><%= b.schedule %></td>
+                    <td class="fw-semibold">&#2547;<%= Number(b.feePerStudent).toLocaleString() %></td>
+                    <td>
+                      <span class="badge rounded-pill <%= b.isFull ? 'badge-soft-danger' : 'badge-soft-success' %>"><%= b.seatsFilled %> / <%= b.maxSeats %></span>
+                    </td>
+                    <td><span class="badge rounded-pill badge-soft-warning"><%= b.waitingCount %></span></td>
+                    <td class="text-end">
+                      <a href="/classes/batches/<%= b.id %>" class="btn btn-sm btn-outline-primary rounded-pill">Manage</a>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+
+    <% } else { %>
+      <div class="otms-card p-3 p-md-4 mb-4">
+        <h5 class="fw-bold mb-3">Enrolled (<%= enrolled.length %>)</h5>
+        <% if (enrolled.length === 0) { %>
+          <p class="text-muted small mb-0">You have not joined any batch yet.</p>
+        <% } else { %>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Batch</th>
+                  <th>Tutor</th>
+                  <th>Schedule</th>
+                  <th>Fee</th>
+                  <th class="text-end"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% enrolled.forEach((b) => { %>
+                  <tr>
+                    <td>
+                      <a href="/classes/batches/<%= b.id %>" class="fw-bold text-decoration-none"><%= b.subject %></a>
+                      <div class="small text-muted"><%= b.classLevel %></div>
+                    </td>
+                    <td><%= b.tutor.name %></td>
+                    <td class="small"><%= b.schedule %></td>
+                    <td class="fw-semibold">&#2547;<%= Number(b.feePerStudent).toLocaleString() %></td>
+                    <td class="text-end">
+                      <form action="/classes/batches/<%= b.id %>/members/<%= currentUser.id %>/remove" method="POST" class="d-inline"
+                        data-confirm="Leave this batch? Your seat will go to the next student on the waitlist.">
+                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Leave Batch</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="otms-card p-3 p-md-4">
+        <h5 class="fw-bold mb-3">Waitlist (<%= waiting.length %>)</h5>
+        <% if (waiting.length === 0) { %>
+          <p class="text-muted small mb-0">You are not waiting for any batch.</p>
+        <% } else { %>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Batch</th>
+                  <th>Tutor</th>
+                  <th>Your position</th>
+                  <th class="text-end"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% waiting.forEach((b) => { %>
+                  <tr>
+                    <td>
+                      <a href="/classes/batches/<%= b.id %>" class="fw-bold text-decoration-none"><%= b.subject %></a>
+                      <div class="small text-muted"><%= b.classLevel %></div>
+                    </td>
+                    <td><%= b.tutor.name %></td>
+                    <td><span class="badge rounded-pill badge-soft-warning">#<%= b.myPosition %> of <%= b.waitingCount %></span></td>
+                    <td class="text-end">
+                      <form action="/classes/batches/<%= b.id %>/waitlist/<%= currentUser.id %>/remove" method="POST" class="d-inline"
+                        data-confirm="Leave this waitlist?">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill">Leave Waitlist</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

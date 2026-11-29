@@ -8,6 +8,9 @@ const TrialBooking = require('../modules/discovery/models/TrialBooking');
 const Conversation = require('../modules/trust/models/Conversation');
 const Message = require('../modules/trust/models/Message');
 const Block = require('../modules/trust/models/Block');
+const GroupBatch = require('../modules/classes/models/GroupBatch');
+const BatchMember = require('../modules/classes/models/BatchMember');
+const BatchWaitlist = require('../modules/classes/models/BatchWaitlist');
 
 // User <-> TuitionPost (Student creates posts)
 User.hasMany(TuitionPost, { foreignKey: 'studentId', as: 'tuitionPosts' });
@@ -100,6 +103,18 @@ User.hasMany(Block, { foreignKey: 'blockerId', as: 'blocksMade' });
 Block.belongsTo(User, { foreignKey: 'blockerId', as: 'blocker' });
 Block.belongsTo(User, { foreignKey: 'blockedId', as: 'blocked' });
 
+// Member 4 Module 1: Group Batch with Waitlist
+User.hasMany(GroupBatch, { foreignKey: 'tutorId', as: 'groupBatches' });
+GroupBatch.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
+
+GroupBatch.hasMany(BatchMember, { foreignKey: 'batchId', as: 'members', onDelete: 'CASCADE' });
+BatchMember.belongsTo(GroupBatch, { foreignKey: 'batchId', as: 'batch', onDelete: 'CASCADE' });
+BatchMember.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
+
+GroupBatch.hasMany(BatchWaitlist, { foreignKey: 'batchId', as: 'waitlist', onDelete: 'CASCADE' });
+BatchWaitlist.belongsTo(GroupBatch, { foreignKey: 'batchId', as: 'batch', onDelete: 'CASCADE' });
+BatchWaitlist.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
+
 module.exports = {
   sequelize,
   User,
@@ -111,4 +126,7 @@ module.exports = {
   Conversation,
   Message,
   Block,
+  GroupBatch,
+  BatchMember,
+  BatchWaitlist,
 };

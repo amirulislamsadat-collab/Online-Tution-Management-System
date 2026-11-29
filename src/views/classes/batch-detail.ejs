@@ -1,0 +1,140 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<% const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <span class="badge rounded-pill badge-soft-primary mb-2"><%= batch.classLevel %></span>
+      <h2 class="fw-bold mb-1"><%= batch.subject %> (Batch)</h2>
+      <p class="text-muted small mb-0">
+        Tutor: <%= batch.tutor.name %> &nbsp;|&nbsp; <%= batch.schedule %> &nbsp;|&nbsp;
+        Fee: &#2547;<%= Number(batch.feePerStudent).toLocaleString() %> / month
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <!-- Seats and actions -->
+      <div class="col-lg-4">
+        <div class="stat-card mb-3">
+          <div class="text-muted small">Seats filled</div>
+          <div class="fs-1 fw-bold <%= batch.isFull ? 'text-danger' : 'text-success' %>"><%= batch.seatsFilled %> / <%= batch.maxSeats %></div>
+          <div class="small text-muted">
+            <%= batch.isFull ? 'Batch is full' : batch.seatsLeft + ' seat' + (batch.seatsLeft === 1 ? '' : 's') + ' free' %>
+            &bull; <%= batch.waitingCount %> waiting
+          </div>
+        </div>
+
+        <% if (isOwner) { %>
+          <div class="d-grid gap-2">
+            <a href="/classes/batches/<%= batch.id %>/edit" class="btn btn-outline-primary rounded-pill">Edit Batch</a>
+            <form action="/classes/batches/<%= batch.id %>/delete" method="POST" class="d-grid"
+              data-confirm="Delete this batch? All students and the waitlist will be removed.">
+              <button type="submit" class="btn btn-outline-danger rounded-pill">Delete Batch</button>
+            </form>
+            <a href="/classes/batches/mine" class="btn btn-light border rounded-pill">Back to My Batches</a>
+          </div>
+        <% } else if (currentUser && currentUser.role === 'student') { %>
+          <div class="d-grid gap-2">
+            <% if (batch.myStatus === 'enrolled') { %>
+              <div class="small text-success fw-semibold text-center"><i class="bi bi-check-circle me-1"></i>You are in this batch</div>
+              <form action="/classes/batches/<%= batch.id %>/members/<%= currentUser.id %>/remove" method="POST" class="d-grid"
+                data-confirm="Leave this batch? Your seat will go to the next student on the waitlist.">
+                <button type="submit" class="btn btn-outline-danger rounded-pill">Leave Batch</button>
+              </form>
+            <% } else if (batch.myStatus === 'waitlisted') { %>
+              <div class="small text-warning fw-semibold text-center">You are #<%= batch.myPosition %> on the waitlist</div>
+              <form action="/classes/batches/<%= batch.id %>/waitlist/<%= currentUser.id %>/remove" method="POST" class="d-grid"
+                data-confirm="Leave this waitlist?">
+                <button type="submit" class="btn btn-outline-secondary rounded-pill">Leave Waitlist</button>
+              </form>
+            <% } else { %>
+              <form action="/classes/batches/<%= batch.id %>/join" method="POST" class="d-grid"
+                data-confirm="<%= batch.isFull ? 'This batch is full. Join the waitlist?' : 'Join this batch?' %>">
+                <button type="submit" class="btn rounded-pill fw-semibold <%= batch.isFull ? 'btn-warning' : 'btn-primary' %>">
+                  <%= batch.isFull ? 'Join Waitlist' : 'Join Batch' %>
+                </button>
+              </form>
+            <% } %>
+            <a href="/messages/with/<%= batch.tutorId %>" class="btn btn-outline-secondary rounded-pill">
+              <i class="bi bi-chat-dots me-1"></i>Message Tutor
+            </a>
+            <a href="/classes/batches" class="btn btn-light border rounded-pill">Back to Batches</a>
+          </div>
+        <% } else if (!currentUser) { %>
+          <a href="/auth/login" class="btn btn-outline-primary rounded-pill w-100">Sign in to join</a>
+        <% } %>
+      </div>
+
+      <% if (isOwner) { %>
+        <!-- Enrolled students (only the batch's tutor sees names) -->
+        <div class="col-lg-4">
+          <div class="otms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Enrolled Students (<%= students.length %>)</h5>
+            <% if (students.length === 0) { %>
+              <p class="text-muted small mb-0">No students yet.</p>
+            <% } else { %>
+              <div class="d-flex flex-column gap-2">
+                <% students.forEach((s) => { %>
+                  <div class="p-2 px-3 rounded-3 border bg-light d-flex justify-content-between align-items-center gap-2">
+                    <div>
+                      <div class="fw-semibold"><%= s.student.name %></div>
+                      <div class="small text-muted">Joined <%= fmtDate(s.joinedAt) %></div>
+                    </div>
+                    <form action="/classes/batches/<%= batch.id %>/members/<%= s.student.id %>/remove" method="POST"
+                      data-confirm="Remove <%= s.student.name %> from the batch?">
+                      <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Remove</button>
+                    </form>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Waitlist in order -->
+        <div class="col-lg-4">
+          <div class="otms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Waitlist (<%= waitlist.length %>)</h5>
+            <% if (waitlist.length === 0) { %>
+              <p class="text-muted small">Nobody is waiting.</p>
+            <% } else { %>
+              <div class="d-flex flex-column gap-2 mb-3">
+                <% waitlist.forEach((w) => { %>
+                  <div class="p-2 px-3 rounded-3 border d-flex justify-content-between align-items-center gap-2">
+                    <div>
+                      <div class="fw-semibold"><%= w.position %>. <%= w.student.name %></div>
+                      <div class="small text-muted">Joined waitlist: <%= fmtDate(w.joinedAt) %></div>
+                    </div>
+                    <form action="/classes/batches/<%= batch.id %>/waitlist/<%= w.student.id %>/remove" method="POST"
+                      data-confirm="Remove <%= w.student.name %> from the waitlist?">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill">Remove</button>
+                    </form>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+            <p class="small text-muted mb-0">
+              When a student leaves the batch, the first student on the waitlist is moved into the batch automatically.
+            </p>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="col-lg-8">
+          <div class="otms-card p-4">
+            <h5 class="fw-bold mb-2">About this batch</h5>
+            <p class="text-muted small mb-0">
+              <%= batch.seatsFilled %> student<%= batch.seatsFilled === 1 ? '' : 's' %> enrolled
+              and <%= batch.waitingCount %> waiting. When a seat becomes free, the first student on the waitlist
+              is moved into the batch automatically.
+            </p>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,71 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<% const v = (k, d) => (batch && batch[k] !== undefined && batch[k] !== null ? batch[k] : d); %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+        <div class="otms-card p-4 p-md-5">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <h3 class="fw-bold mb-1"><%= isEdit ? 'Edit Batch' : 'Create a New Batch' %></h3>
+              <p class="text-muted small mb-0">Students can join until the seats are full, then they join the waitlist.</p>
+            </div>
+            <a href="<%= isEdit ? '/classes/batches/' + batch.id : '/classes/batches/mine' %>" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Cancel</a>
+          </div>
+
+          <form action="<%= isEdit ? '/classes/batches/' + batch.id + '/edit' : '/classes/batches' %>" method="POST">
+            <div class="row g-3">
+              <div class="col-md-7">
+                <label for="subject" class="form-label fw-semibold small">Subject *</label>
+                <input type="text" class="form-control" id="subject" name="subject" maxlength="120"
+                  value="<%= v('subject', '') %>" placeholder="e.g. Physics" required />
+              </div>
+              <div class="col-md-5">
+                <label for="classLevel" class="form-label fw-semibold small">Class *</label>
+                <input type="text" class="form-control" id="classLevel" name="classLevel" maxlength="60"
+                  value="<%= v('classLevel', '') %>" placeholder="e.g. Class 9" required />
+              </div>
+
+              <div class="col-12">
+                <label for="schedule" class="form-label fw-semibold small">Schedule (days and time) *</label>
+                <input type="text" class="form-control" id="schedule" name="schedule" maxlength="120"
+                  value="<%= v('schedule', '') %>" placeholder="e.g. Sun, Tue - 5:00 PM" required />
+              </div>
+
+              <div class="col-md-6">
+                <label for="feePerStudent" class="form-label fw-semibold small">Fee per student (Tk / month) *</label>
+                <input type="number" class="form-control" id="feePerStudent" name="feePerStudent" min="0" max="100000" step="1"
+                  value="<%= v('feePerStudent', '') %>" required />
+              </div>
+              <div class="col-md-6">
+                <label for="maxSeats" class="form-label fw-semibold small">Maximum seats *</label>
+                <input type="number" class="form-control" id="maxSeats" name="maxSeats" min="1" max="50" step="1"
+                  value="<%= v('maxSeats', '') %>" required />
+              </div>
+
+              <% if (isEdit) { %>
+                <div class="col-12">
+                  <p class="small text-muted mb-0">
+                    Seats cannot be fewer than the students already in the batch. If you add seats, students on the waitlist move in automatically.
+                  </p>
+                </div>
+              <% } %>
+
+              <div class="col-12 d-grid mt-2">
+                <button type="submit" class="btn btn-primary rounded-pill fw-semibold py-2">
+                  <%= isEdit ? 'Save Changes' : 'Create Batch' %>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
