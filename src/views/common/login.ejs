@@ -1,0 +1,72 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-7 col-lg-5">
+        <div class="otms-card p-4 p-md-5">
+          <div class="text-center mb-4">
+            <span class="brand-mark mx-auto mb-3"><i class="bi bi-mortarboard-fill"></i></span>
+            <h3 class="fw-bold mb-1">Welcome Back</h3>
+            <p class="text-muted small mb-0">Sign in to manage your tuitions and applications</p>
+          </div>
+
+          <a href="/auth/google" class="btn btn-google w-100 py-2 rounded-3 d-flex align-items-center justify-content-center gap-2 mb-3">
+            <i class="bi bi-google text-danger"></i>
+            <span>Continue with Google</span>
+          </a>
+          <% if (!googleAuthEnabled) { %>
+            <p class="text-center text-muted small mb-3">
+              <i class="bi bi-info-circle me-1"></i>Configure Google OAuth keys in <code>.env</code> to enable Google Sign-In.
+            </p>
+          <% } %>
+
+          <div class="d-flex align-items-center my-3">
+            <hr class="flex-grow-1" />
+            <span class="px-3 text-muted small">or sign in with email</span>
+            <hr class="flex-grow-1" />
+          </div>
+
+          <form action="/auth/login" method="POST">
+            <div class="mb-3">
+              <label for="email" class="form-label fw-semibold small">Email Address</label>
+              <input
+                type="email"
+                class="form-control"
+                id="email"
+                name="email"
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+
+            <div class="mb-4">
+              <label for="password" class="form-label fw-semibold small">Password</label>
+              <input
+                type="password"
+                class="form-control"
+                id="password"
+                name="password"
+                placeholder="Enter your password"
+                required
+              />
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-semibold">
+              Sign In
+            </button>
+          </form>
+
+          <div class="text-center mt-4 small text-muted">
+            Don't have an account?
+            <a href="/auth/signup" class="fw-semibold text-decoration-none">Create one</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

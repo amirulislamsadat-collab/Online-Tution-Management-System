@@ -1,0 +1,77 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <h2 class="fw-bold mb-1">Active Tuitions</h2>
+      <p class="text-muted small mb-0">
+        Confirmed tuitions created when an application is accepted.
+      </p>
+    </div>
+
+    <% if (activeTuitions.length === 0) { %>
+      <div class="otms-card p-5 text-center">
+        <i class="bi bi-journal-check fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No active tuitions yet</h5>
+        <p class="text-muted small mb-3">
+          <% if (currentUser.role === 'student') { %>
+            Accept a tutor's application on one of your open posts to start an active tuition.
+          <% } else { %>
+            Once a student accepts your application, the active tuition will appear here.
+          <% } %>
+        </p>
+        <a href="<%= currentUser.role === 'student' ? '/tuitions/my-posts' : '/tuitions/posts' %>" class="btn btn-primary rounded-pill px-4">
+          <%= currentUser.role === 'student' ? 'Go to My Posts' : 'Browse Open Posts' %>
+        </a>
+      </div>
+    <% } else { %>
+      <div class="row g-4">
+        <% activeTuitions.forEach((tuition) => { %>
+          <div class="col-md-6">
+            <div class="otms-card p-4 h-100">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge rounded-pill badge-soft-success text-capitalize"><%= tuition.status %></span>
+                <span class="small text-muted">Started <%= new Date(tuition.startedAt).toLocaleDateString() %></span>
+              </div>
+
+              <h4 class="fw-bold mb-1"><%= tuition.subject %></h4>
+              <p class="text-muted small mb-3">
+                <%= tuition.classLevel %> &bull; <%= tuition.daysPerWeek %> days/week
+                <% if (tuition.post) { %>
+                  &bull; <span class="text-capitalize"><%= tuition.post.mode %></span>
+                <% } %>
+              </p>
+
+              <div class="p-3 rounded-3 bg-light mb-3">
+                <div class="row g-2 small">
+                  <div class="col-6">
+                    <div class="text-muted">Student</div>
+                    <div class="fw-semibold"><%= tuition.student ? tuition.student.name : 'Student' %></div>
+                  </div>
+                  <div class="col-6">
+                    <div class="text-muted">Tutor</div>
+                    <div class="fw-semibold"><%= tuition.tutor ? tuition.tutor.name : 'Tutor' %></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                <div>
+                  <span class="small text-muted">Agreed Monthly Fee:</span>
+                  <span class="fw-bold text-primary ms-1">&#2547;<%= Number(tuition.monthlyFee).toLocaleString() %>/mo</span>
+                </div>
+                <a href="/tuitions/posts/<%= tuition.postId %>" class="btn btn-sm btn-outline-primary rounded-pill">
+                  View Original Post
+                </a>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

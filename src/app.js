@@ -1,0 +1,108 @@
+const path = require('path');
+const express = require('express');
+const session = require('express-session');
+const SequelizeStore = require('connect-session-sequelize')(session.Store);
+const methodOverride = require('method-override');
+
+const { sequelize, User } = require('./models');
+const { passport } = require('./config/passport');
+
+const dashboardRoutes = require('./modules/common/routes/dashboardRoutes');
+const authRoutes = require('./modules/common/routes/authRoutes');
+const profileRoutes = require('./modules/common/routes/profileRoutes');
+const adminRoutes = require('./modules/common/routes/adminRoutes');
+const tuitionRoutes = require('./modules/tuition/routes/tuitionRoutes');
+
+const app = express();
+
+// View engine
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+
+// Body parsing & method override
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(methodOverride('_method'));
+
+// Static assets
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// Session store backed by MySQL/Sequelize (works locally & on Vercel)
+const sessionStore = new SequelizeStore({
+  db: sequelize,
+  tableName: 'sessions',
+});
+
+app.set('trust proxy', 1);
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || 'otms_dev_secret_change_in_prod',
+    store: sessionStore,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+    },
+  })
+);
+
+app.use(passport.initialize());
+app.use(passport.session());
+
+// Populate res.locals for all EJS templates
+app.use(async (req, res, next) => {
+  res.locals.currentPath = req.path;
+  res.locals.flash = req.session?.flash || null;
+  if (req.session) {
+    delete req.session.flash;
+  }
+
+  res.locals.currentUser = null;
+  const userId = req.session?.userId || req.user?.id;
+  if (userId) {
+    try {
+      const user = await User.findByPk(userId);
+      if (user && user.isActive) {
+        res.locals.currentUser = user;
+      }
+    } catch (err) {
+      console.error('Error loading currentUser:', err.message);
+    }
+  }
+  next();
+});
+
+// Common & Feature Module Routes
+app.use('/', dashboardRoutes);
+app.use('/auth', authRoutes);
+app.use('/profile', profileRoutes);
+app.use('/admin', adminRoutes);
+
+// Member 2 Module 1: Tuition Posts & Applications (Web + REST API)
+app.use('/tuitions', tuitionRoutes);
+app.use('/api/tuitions', tuitionRoutes);
+
+// 404 Handler
+app.use((req, res) => {
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(404).json({ success: false, message: 'API endpoint not found.' });
+  }
+  return res.status(404).render('common/404', { title: 'Page Not Found | OTMS' });
+});
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+  console.error('Unhandled error:', err);
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+  return res.status(500).render('common/error', {
+    title: 'Server Error | OTMS',
+    error: process.env.NODE_ENV === 'development' ? err.message : 'Something went wrong.',
+  });
+});
+
+module.exports = app;

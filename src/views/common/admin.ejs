@@ -1,0 +1,132 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h3 class="fw-bold mb-1">Admin Management</h3>
+        <p class="text-muted small mb-0">Manage users, roles, account status, and monitor tuition activity.</p>
+      </div>
+    </div>
+
+    <div class="otms-card p-4 mb-4">
+      <h5 class="fw-bold mb-3">Registered Users (<%= users.length %>)</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Change Role</th>
+              <th class="text-end">Account Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% users.forEach((u) => { %>
+              <tr>
+                <td>
+                  <div class="fw-semibold"><%= u.name %></div>
+                  <div class="small text-muted"><%= u.email %></div>
+                </td>
+                <td><span class="badge rounded-pill badge-soft-primary text-capitalize"><%= u.role %></span></td>
+                <td>
+                  <span class="badge rounded-pill <%= u.isActive ? 'badge-soft-success' : 'badge-soft-danger' %>">
+                    <%= u.isActive ? 'Active' : 'Suspended' %>
+                  </span>
+                </td>
+                <td>
+                  <form action="/admin/users/<%= u.id %>/role" method="POST" class="d-flex gap-2">
+                    <select name="role" class="form-select form-select-sm" style="width: auto;">
+                      <option value="student" <%= u.role === 'student' ? 'selected' : '' %>>Student</option>
+                      <option value="tutor" <%= u.role === 'tutor' ? 'selected' : '' %>>Tutor</option>
+                      <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Admin</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Update</button>
+                  </form>
+                </td>
+                <td class="text-end">
+                  <% if (u.id !== currentUser.id) { %>
+                    <form action="/admin/users/<%= u.id %>/toggle-status" method="POST" class="d-inline">
+                      <button type="submit" class="btn btn-sm <%= u.isActive ? 'btn-outline-danger' : 'btn-outline-success' %> rounded-pill">
+                        <%= u.isActive ? 'Suspend' : 'Activate' %>
+                      </button>
+                    </form>
+                  <% } else { %>
+                    <span class="small text-muted">Current Admin</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="otms-card p-4 h-100">
+          <h5 class="fw-bold mb-3">All Tuition Posts (<%= posts.length %>)</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Subject</th>
+                  <th>Student</th>
+                  <th>Fee</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% posts.forEach((p) => { %>
+                  <tr>
+                    <td><a href="/tuitions/posts/<%= p.id %>" class="text-decoration-none fw-semibold"><%= p.subject %></a></td>
+                    <td class="small"><%= p.student ? p.student.name : 'N/A' %></td>
+                    <td class="small">&#2547;<%= Number(p.offeredMonthlyFee).toLocaleString() %></td>
+                    <td>
+                      <span class="badge rounded-pill <%= p.status === 'open' ? 'badge-soft-success' : 'badge-soft-secondary' %> text-capitalize">
+                        <%= p.status %>
+                      </span>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="otms-card p-4 h-100">
+          <h5 class="fw-bold mb-3">Active Tuitions (<%= activeTuitions.length %>)</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Subject</th>
+                  <th>Student</th>
+                  <th>Tutor</th>
+                  <th>Fee</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% activeTuitions.forEach((t) => { %>
+                  <tr>
+                    <td class="fw-semibold"><%= t.subject %></td>
+                    <td class="small"><%= t.student ? t.student.name : 'N/A' %></td>
+                    <td class="small"><%= t.tutor ? t.tutor.name : 'N/A' %></td>
+                    <td class="small">&#2547;<%= Number(t.monthlyFee).toLocaleString() %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

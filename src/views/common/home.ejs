@@ -1,0 +1,141 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main>
+  <!-- Hero Section -->
+  <section class="hero-section py-5">
+    <div class="container py-lg-4">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-7">
+          <span class="hero-badge mb-3">
+            <i class="bi bi-stars"></i> Smart Tuition Management Platform
+          </span>
+          <h1 class="display-5 fw-extrabold lh-sm mb-3">
+            Connect with verified tutors &amp; manage every tuition in one place.
+          </h1>
+          <p class="lead text-muted mb-4">
+            OTMS replaces word-of-mouth guesswork with transparent tuition posts, direct tutor
+            applications, and end-to-end management from first match to active classes.
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            <% if (!currentUser) { %>
+              <a href="/auth/signup" class="btn btn-primary btn-lg px-4 rounded-pill fw-semibold">
+                Get Started Free <i class="bi bi-arrow-right ms-1"></i>
+              </a>
+              <a href="/tuitions/posts" class="btn btn-outline-secondary btn-lg px-4 rounded-pill fw-semibold">
+                Browse Tuition Board
+              </a>
+            <% } else if (currentUser.role === 'student') { %>
+              <a href="/tuitions/posts/new" class="btn btn-primary btn-lg px-4 rounded-pill fw-semibold">
+                <i class="bi bi-plus-circle me-2"></i>Post a Tuition Need
+              </a>
+              <a href="/dashboard" class="btn btn-outline-secondary btn-lg px-4 rounded-pill fw-semibold">
+                Go to Dashboard
+              </a>
+            <% } else { %>
+              <a href="/tuitions/posts" class="btn btn-primary btn-lg px-4 rounded-pill fw-semibold">
+                <i class="bi bi-search me-2"></i>Find Open Tuitions
+              </a>
+              <a href="/dashboard" class="btn btn-outline-secondary btn-lg px-4 rounded-pill fw-semibold">
+                Go to Dashboard
+              </a>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="otms-card p-4">
+            <h6 class="text-uppercase text-muted fw-bold small mb-3">Platform Snapshot</h6>
+            <div class="row g-3">
+              <div class="col-12">
+                <div class="d-flex align-items-center justify-content-between p-3 rounded-3 bg-light">
+                  <div class="d-flex align-items-center gap-3">
+                    <span class="stat-icon badge-soft-primary"><i class="bi bi-megaphone"></i></span>
+                    <div>
+                      <div class="fw-bold fs-4"><%= stats.openPostsCount %></div>
+                      <div class="text-muted small">Open Tuition Posts</div>
+                    </div>
+                  </div>
+                  <a href="/tuitions/posts" class="btn btn-sm btn-outline-primary rounded-pill">View</a>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="p-3 rounded-3 bg-light h-100">
+                  <span class="stat-icon badge-soft-success mb-2"><i class="bi bi-person-check"></i></span>
+                  <div class="fw-bold fs-4"><%= stats.tutorsCount %></div>
+                  <div class="text-muted small">Registered Tutors</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="p-3 rounded-3 bg-light h-100">
+                  <span class="stat-icon badge-soft-warning mb-2"><i class="bi bi-journal-check"></i></span>
+                  <div class="fw-bold fs-4"><%= stats.activeTuitionsCount %></div>
+                  <div class="text-muted small">Active Tuitions</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Open Tuition Posts -->
+  <section class="py-5">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <h3 class="fw-bold mb-1">Latest Open Tuition Needs</h3>
+          <p class="text-muted mb-0">Students &amp; guardians looking for qualified tutors right now.</p>
+        </div>
+        <a href="/tuitions/posts" class="btn btn-outline-primary rounded-pill px-4 fw-semibold">
+          View All Posts <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+
+      <% if (recentPosts.length === 0) { %>
+        <div class="otms-card p-5 text-center">
+          <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
+          <h5 class="fw-bold">No open tuition posts yet</h5>
+          <p class="text-muted mb-3">Be the first student to post a tuition requirement.</p>
+          <% if (currentUser && currentUser.role === 'student') { %>
+            <a href="/tuitions/posts/new" class="btn btn-primary rounded-pill px-4">Create Tuition Post</a>
+          <% } else if (!currentUser) { %>
+            <a href="/auth/signup" class="btn btn-primary rounded-pill px-4">Sign Up as Student</a>
+          <% } %>
+        </div>
+      <% } else { %>
+        <div class="row g-4">
+          <% recentPosts.forEach((post) => { %>
+            <div class="col-md-6 col-lg-4">
+              <div class="otms-card otms-card-hover p-4 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="badge rounded-pill badge-soft-success text-capitalize"><%= post.status %></span>
+                  <span class="badge rounded-pill badge-soft-secondary text-capitalize"><%= post.mode %></span>
+                </div>
+                <h5 class="fw-bold mb-1"><%= post.subject %></h5>
+                <p class="text-muted small mb-3">
+                  <i class="bi bi-mortarboard me-1"></i><%= post.classLevel %>
+                  &bull;
+                  <i class="bi bi-calendar-week ms-1 me-1"></i><%= post.daysPerWeek %> days/week
+                </p>
+                <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="small text-muted">Offered Fee</div>
+                    <div class="fw-bold text-primary">&#2547;<%= Number(post.offeredMonthlyFee).toLocaleString() %>/mo</div>
+                  </div>
+                  <a href="/tuitions/posts/<%= post.id %>" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                    View Details
+                  </a>
+                </div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

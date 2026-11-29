@@ -1,0 +1,125 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="otms-card p-4 p-md-5">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <h3 class="fw-bold mb-1"><%= isEdit ? 'Edit Tuition Post' : 'Post a Tuition Need' %></h3>
+              <p class="text-muted small mb-0">
+                Provide clear details so qualified tutors can apply.
+              </p>
+            </div>
+            <a href="<%= isEdit ? '/tuitions/posts/' + post.id : '/tuitions/my-posts' %>" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+              Cancel
+            </a>
+          </div>
+
+          <form action="<%= isEdit ? '/tuitions/posts/' + post.id + '/edit' : '/tuitions/posts' %>" method="POST">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="subject" class="form-label fw-semibold small">Subject *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="subject"
+                  name="subject"
+                  value="<%= post ? post.subject : '' %>"
+                  placeholder="e.g. Higher Mathematics & Physics"
+                  required
+                />
+              </div>
+
+              <div class="col-md-6">
+                <label for="classLevel" class="form-label fw-semibold small">Class Level *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="classLevel"
+                  name="classLevel"
+                  value="<%= post ? post.classLevel : '' %>"
+                  placeholder="e.g. HSC / Class 11, O-Level"
+                  required
+                />
+              </div>
+
+              <div class="col-md-4">
+                <label for="daysPerWeek" class="form-label fw-semibold small">Days per Week *</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  id="daysPerWeek"
+                  name="daysPerWeek"
+                  min="1"
+                  max="7"
+                  value="<%= post ? post.daysPerWeek : 3 %>"
+                  required
+                />
+              </div>
+
+              <div class="col-md-4">
+                <label for="offeredMonthlyFee" class="form-label fw-semibold small">Offered Monthly Fee (BDT) *</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  id="offeredMonthlyFee"
+                  name="offeredMonthlyFee"
+                  min="0"
+                  step="100"
+                  value="<%= post ? post.offeredMonthlyFee : '' %>"
+                  placeholder="e.g. 6000"
+                  required
+                />
+              </div>
+
+              <div class="col-md-4">
+                <label for="mode" class="form-label fw-semibold small">Tuition Mode</label>
+                <select class="form-select" id="mode" name="mode">
+                  <option value="online" <%= post && post.mode === 'online' ? 'selected' : '' %>>Online</option>
+                  <option value="home" <%= post && post.mode === 'home' ? 'selected' : '' %>>Home Tuition</option>
+                  <option value="hybrid" <%= post && post.mode === 'hybrid' ? 'selected' : '' %>>Hybrid</option>
+                </select>
+              </div>
+
+              <div class="col-12">
+                <label for="location" class="form-label fw-semibold small">Location / Area (for Home/Hybrid)</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="location"
+                  name="location"
+                  value="<%= post && post.location ? post.location : '' %>"
+                  placeholder="e.g. Banani, Dhaka (or Online)"
+                />
+              </div>
+
+              <div class="col-12">
+                <label for="description" class="form-label fw-semibold small">Additional Requirements</label>
+                <textarea
+                  class="form-control"
+                  id="description"
+                  name="description"
+                  rows="4"
+                  placeholder="Preferred tutor background, timing, medium (English/Bangla), etc."
+                ><%= post && post.description ? post.description : '' %></textarea>
+              </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                <i class="bi bi-check2-circle me-1"></i>
+                <%= isEdit ? 'Save Changes' : 'Publish Tuition Post' %>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

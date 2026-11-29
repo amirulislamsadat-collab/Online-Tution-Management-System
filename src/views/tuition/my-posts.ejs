@@ -1,0 +1,85 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">My Tuition Posts</h2>
+        <p class="text-muted small mb-0">Create, edit, close, or delete your tuition posts and review tutor applications.</p>
+      </div>
+      <a href="/tuitions/posts/new" class="btn btn-primary rounded-pill px-4 fw-semibold">
+        <i class="bi bi-plus-lg me-1"></i>New Tuition Post
+      </a>
+    </div>
+
+    <div class="otms-card p-3 p-md-4">
+      <% if (posts.length === 0) { %>
+        <div class="text-center py-5">
+          <i class="bi bi-file-earmark-plus fs-1 text-muted d-block mb-2"></i>
+          <h5 class="fw-bold">You haven't posted any tuition needs yet</h5>
+          <p class="text-muted small mb-3">Publish a post with your subject, class level, days per week, and offered monthly fee.</p>
+          <a href="/tuitions/posts/new" class="btn btn-primary rounded-pill px-4">Post a Tuition Need</a>
+        </div>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Subject &amp; Class</th>
+                <th>Schedule</th>
+                <th>Monthly Fee</th>
+                <th>Applications</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% posts.forEach((post) => { %>
+                <tr>
+                  <td>
+                    <a href="/tuitions/posts/<%= post.id %>" class="fw-bold text-decoration-none text-dark">
+                      <%= post.subject %>
+                    </a>
+                    <div class="small text-muted"><%= post.classLevel %> &bull; <span class="text-capitalize"><%= post.mode %></span></div>
+                  </td>
+                  <td><%= post.daysPerWeek %> days/week</td>
+                  <td class="fw-semibold text-primary">&#2547;<%= Number(post.offeredMonthlyFee).toLocaleString() %></td>
+                  <td>
+                    <a href="/tuitions/posts/<%= post.id %>" class="badge rounded-pill badge-soft-primary text-decoration-none px-3 py-2">
+                      <%= post.applications ? post.applications.length : 0 %> Applications
+                    </a>
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill <%= post.status === 'open' ? 'badge-soft-success' : 'badge-soft-secondary' %> text-capitalize">
+                      <%= post.status %>
+                    </span>
+                  </td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                      <a href="/tuitions/posts/<%= post.id %>" class="btn btn-sm btn-outline-primary rounded-pill">View</a>
+                      <% if (post.status === 'open') { %>
+                        <a href="/tuitions/posts/<%= post.id %>/edit" class="btn btn-sm btn-outline-secondary rounded-pill">Edit</a>
+                        <form action="/tuitions/posts/<%= post.id %>/close" method="POST" class="d-inline" data-confirm="Close this tuition post? Tutors will no longer be able to apply.">
+                          <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill">Close</button>
+                        </form>
+                      <% } %>
+                      <% if (!post.activeTuition) { %>
+                        <form action="/tuitions/posts/<%= post.id %>/delete" method="POST" class="d-inline" data-confirm="Delete this tuition post permanently?">
+                          <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Delete</button>
+                        </form>
+                      <% } %>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

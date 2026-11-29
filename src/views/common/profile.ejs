@@ -1,0 +1,133 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="otms-card p-4 text-center">
+          <% if (currentUser.avatar) { %>
+            <img src="<%= currentUser.avatar %>" alt="Avatar" class="rounded-circle mb-3" width="84" height="84" />
+          <% } else { %>
+            <div class="avatar-circle mx-auto mb-3" style="width: 84px; height: 84px; font-size: 2rem;">
+              <%= currentUser.name.charAt(0).toUpperCase() %>
+            </div>
+          <% } %>
+          <h4 class="fw-bold mb-1"><%= currentUser.name %></h4>
+          <p class="text-muted small mb-2"><%= currentUser.email %></p>
+          <span class="badge rounded-pill badge-soft-primary text-capitalize px-3 py-2 mb-3">
+            Role: <%= currentUser.role %>
+          </span>
+
+          <% if (currentUser.role !== 'admin') { %>
+            <hr />
+            <h6 class="fw-bold small text-uppercase text-muted mb-2">Role Management</h6>
+            <p class="small text-muted mb-3">Switch your active role between Student and Tutor.</p>
+            <form action="/profile/switch-role" method="POST" class="d-grid gap-2">
+              <% if (currentUser.role === 'student') { %>
+                <input type="hidden" name="role" value="tutor" />
+                <button type="submit" class="btn btn-outline-primary rounded-pill btn-sm fw-semibold">
+                  <i class="bi bi-arrow-repeat me-1"></i>Switch to Tutor Role
+                </button>
+              <% } else { %>
+                <input type="hidden" name="role" value="student" />
+                <button type="submit" class="btn btn-outline-primary rounded-pill btn-sm fw-semibold">
+                  <i class="bi bi-arrow-repeat me-1"></i>Switch to Student Role
+                </button>
+              <% } %>
+            </form>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="otms-card p-4">
+          <h5 class="fw-bold mb-3">Profile Information</h5>
+          <form action="/profile/update" method="POST">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="name" class="form-label fw-semibold small">Full Name</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="name"
+                  name="name"
+                  value="<%= currentUser.name %>"
+                  required
+                />
+              </div>
+
+              <div class="col-md-6">
+                <label for="phone" class="form-label fw-semibold small">Phone Number</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="phone"
+                  name="phone"
+                  value="<%= currentUser.phone || '' %>"
+                  placeholder="017XXXXXXXX"
+                />
+              </div>
+
+              <div class="col-md-6">
+                <label for="area" class="form-label fw-semibold small">Area / Location</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="area"
+                  name="area"
+                  value="<%= currentUser.area || '' %>"
+                  placeholder="e.g. Mirpur, Dhaka"
+                />
+              </div>
+
+              <div class="col-md-6">
+                <label for="qualification" class="form-label fw-semibold small">Qualification / Institution</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="qualification"
+                  name="qualification"
+                  value="<%= currentUser.qualification || '' %>"
+                  placeholder="e.g. B.Sc in CSE, BRACU"
+                />
+              </div>
+
+              <div class="col-12">
+                <label for="subjects" class="form-label fw-semibold small">Subjects</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="subjects"
+                  name="subjects"
+                  value="<%= currentUser.subjects || '' %>"
+                  placeholder="e.g. Mathematics, Physics, ICT"
+                />
+              </div>
+
+              <div class="col-12">
+                <label for="bio" class="form-label fw-semibold small">Short Bio</label>
+                <textarea
+                  class="form-control"
+                  id="bio"
+                  name="bio"
+                  rows="3"
+                  placeholder="Tell students or tutors a little about yourself..."
+                ><%= currentUser.bio || '' %></textarea>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
