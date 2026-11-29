@@ -34,6 +34,11 @@
             Trial Classes
           </a>
         </li>
+        <li class="nav-item">
+          <a class="nav-link <%= currentPath === '/classes/batches' ? 'active fw-semibold text-primary' : '' %>" href="/classes/batches">
+            Group Batches
+          </a>
+        </li>
         <% if (currentUser) { %>
           <li class="nav-item">
             <a class="nav-link <%= currentPath === '/dashboard' ? 'active fw-semibold text-primary' : '' %>" href="/dashboard">
@@ -66,6 +71,11 @@
                 My Trials
               </a>
             </li>
+            <li class="nav-item">
+              <a class="nav-link <%= currentPath === '/classes/batches/mine' ? 'active fw-semibold text-primary' : '' %>" href="/classes/batches/mine">
+                My Batches
+              </a>
+            </li>
           <% } else if (currentUser.role === 'tutor') { %>
             <li class="nav-item">
               <a class="nav-link <%= currentPath === '/discovery/trials/my-slots' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials/my-slots">
@@ -75,6 +85,11 @@
             <li class="nav-item">
               <a class="nav-link <%= currentPath === '/discovery/trials/requests' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials/requests">
                 Trial Requests
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link <%= currentPath === '/classes/batches/mine' ? 'active fw-semibold text-primary' : '' %>" href="/classes/batches/mine">
+                My Batches
               </a>
             </li>
             <li class="nav-item">
