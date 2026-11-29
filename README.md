@@ -30,6 +30,15 @@ Modular MVC web application built with **Node.js**, **Express.js**, **EJS**, **B
 - **Pages**: `/messages` (inbox), `/messages/:id` (conversation), `/messages/with/:userId` (open or start a chat), `/blocks` (blocked users).
 - **Pending integration**: `requireVerified` in `messageRoutes.js` is a no-op until Feature 10.3 (Module 2).
 
+### Member 4 — Module 1: Group Batch with Waitlist (Feature 13)
+- **13.1 Group Batches**: Tutors can create, edit, and delete a group batch with `subject`, `classLevel`, `schedule`, `feePerStudent`, and `maxSeats` (1-50). Students can browse batches (search by subject), see how many seats are filled, and join a batch while it has a free seat. A student can leave a batch, and the tutor can remove a student. Only the batch's tutor can see the names of the enrolled students.
+- **13.2 Waitlist**: When a batch is full, a student joins its waitlist instead and sees their position (#1, #2, ...). When a seat becomes free (a student leaves, the tutor removes a student, or the tutor adds seats), the first student on the waitlist is moved into the batch automatically. The tutor sees the waitlist in order with the date each student joined.
+  - **Concurrency**: joining, leaving, and editing run in a transaction with a row lock on the batch, so two students cannot take the last seat at the same time.
+  - **No duplicates**: a student can be in a batch or its waitlist only once (controller check + unique `batchId`/`studentId` index on `batch_members` and `batch_waitlist`).
+  - **Seats rule**: a tutor cannot set `maxSeats` below the number of students already in the batch.
+- **Pages**: `/classes/batches` (browse, join, and the student's "My Waitlist" box), `/classes/batches/mine` (tutor: own batches; student: joined batches and waitlist), `/classes/batches/new` and `/classes/batches/:id/edit` (tutor), `/classes/batches/:id` (details; the tutor also sees students and the waitlist).
+- **Pending integration**: `requireVerified` in `batchRoutes.js` is a no-op placeholder for Feature 10.3. Blocking (Feature 9.3) is wired in: a student cannot join a batch of a tutor when either has blocked the other.
+
 ## Modular Structure (4-Member GitHub Workflow)
 
 ```text
@@ -50,7 +59,7 @@ otms/
         ├── tuition/              # Member 2 (Module 1 implemented; Modules 2 & 3 go here)
         ├── discovery/            # Member 1 (Module 1 implemented: Trial Class Booking)
         ├── trust/                # Member 3 (Module 1 implemented: Messaging & Blocking)
-        └── classes/              # Member 4 workspace
+        └── classes/              # Member 4 (Module 1 implemented: Group Batch with Waitlist)
 ```
 
 ## Quick Start (Local)
@@ -124,3 +133,18 @@ All routes need a logged-in student or tutor session. Web pages use the same pat
 | GET | `/api/blocks` | Users you have blocked |
 | POST | `/api/blocks/:userId` | Block a user |
 | DELETE | `/api/blocks/:userId` | Unblock a user (web form: `POST /blocks/:userId/unblock`) |
+
+## REST API Endpoints (Member 4 Module 1)
+All routes are also available as web pages under `/classes/batches`. Send `Accept: application/json` (or use the `/api/` prefix) to get JSON. Role-protected routes need a logged-in session.
+
+| Method | Endpoint | Role | Description |
+|---|---|---|---|
+| GET | `/api/classes/batches` | Any | List batches with seats filled, seats left, and waitlist count (`?q=subject`) |
+| GET | `/api/classes/batches/mine` | Student / Tutor | Tutor: own batches. Student: batches joined or waiting for, with position |
+| GET | `/api/classes/batches/:id` | Any | One batch. Its tutor also gets the enrolled students and the waitlist in order |
+| POST | `/api/classes/batches` | Tutor | Create a batch (`subject`, `classLevel`, `schedule`, `feePerStudent`, `maxSeats`) |
+| PUT | `/api/classes/batches/:id` | Tutor | Edit own batch (extra seats are filled from the waitlist) |
+| DELETE | `/api/classes/batches/:id` | Tutor | Delete own batch (its students and waitlist are removed) |
+| POST | `/api/classes/batches/:id/join` | Student | Join the batch, or its waitlist when the batch is full |
+| DELETE | `/api/classes/batches/:id/members/:studentId` | Student / Tutor | Leave the batch (student) or remove a student (tutor); the first waiting student moves in |
+| DELETE | `/api/classes/batches/:id/waitlist/:studentId` | Student / Tutor | Leave the waitlist (student) or remove a student from it (tutor) |
