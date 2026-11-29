@@ -29,6 +29,11 @@
             Tuition Board
           </a>
         </li>
+        <li class="nav-item">
+          <a class="nav-link <%= currentPath === '/discovery/trials' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials">
+            Trial Classes
+          </a>
+        </li>
         <% if (currentUser) { %>
           <li class="nav-item">
             <a class="nav-link <%= currentPath === '/dashboard' ? 'active fw-semibold text-primary' : '' %>" href="/dashboard">
@@ -46,7 +51,22 @@
                 Active Tuitions
               </a>
             </li>
+            <li class="nav-item">
+              <a class="nav-link <%= currentPath === '/discovery/trials/my-bookings' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials/my-bookings">
+                My Trials
+              </a>
+            </li>
           <% } else if (currentUser.role === 'tutor') { %>
+            <li class="nav-item">
+              <a class="nav-link <%= currentPath === '/discovery/trials/my-slots' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials/my-slots">
+                My Slots
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link <%= currentPath === '/discovery/trials/requests' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials/requests">
+                Trial Requests
+              </a>
+            </li>
             <li class="nav-item">
               <a class="nav-link <%= currentPath === '/tuitions/my-applications' ? 'active fw-semibold text-primary' : '' %>" href="/tuitions/my-applications">
                 My Applications

@@ -12,6 +12,7 @@ const authRoutes = require('./modules/common/routes/authRoutes');
 const profileRoutes = require('./modules/common/routes/profileRoutes');
 const adminRoutes = require('./modules/common/routes/adminRoutes');
 const tuitionRoutes = require('./modules/tuition/routes/tuitionRoutes');
+const trialRoutes = require('./modules/discovery/routes/trialRoutes');
 
 const app = express();
 
@@ -84,6 +85,10 @@ app.use('/admin', adminRoutes);
 // Member 2 Module 1: Tuition Posts & Applications (Web + REST API)
 app.use('/tuitions', tuitionRoutes);
 app.use('/api/tuitions', tuitionRoutes);
+
+// Member 1 Module 1: Trial Class Booking (Web + REST API)
+app.use('/discovery/trials', trialRoutes);
+app.use('/api/discovery/trials', trialRoutes);
 
 // 404 Handler
 app.use((req, res) => {
