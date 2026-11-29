@@ -3,6 +3,8 @@ const router = express.Router();
 const postController = require('../controllers/tuitionPostController');
 const appController = require('../controllers/applicationController');
 const { ensureAuthenticated, requireRole } = require('../../../middlewares/authMiddleware');
+// Member 3 (Feature 9.3): stop applications between users who have blocked each other
+const blockGuard = require('../../trust/middlewares/blockGuard');
 
 // Public / Authenticated Browse
 router.get('/posts', postController.listPosts);
@@ -21,12 +23,13 @@ router.post('/posts/:id/delete', ensureAuthenticated, requireRole('student'), po
 router.delete('/posts/:id', ensureAuthenticated, requireRole('student'), postController.deletePost);
 
 // Tutor Applications & Accepting Application -> Active Tuition (Feature 5.2)
-router.post('/posts/:id/apply', ensureAuthenticated, requireRole('tutor'), appController.applyToPost);
+router.post('/posts/:id/apply', ensureAuthenticated, requireRole('tutor'), blockGuard.tuitionApply, appController.applyToPost);
 router.get('/my-applications', ensureAuthenticated, requireRole('tutor'), appController.listMyApplications);
 router.post(
   '/applications/:appId/accept',
   ensureAuthenticated,
   requireRole('student'),
+  blockGuard.tuitionAccept,
   appController.acceptApplication
 );
 
