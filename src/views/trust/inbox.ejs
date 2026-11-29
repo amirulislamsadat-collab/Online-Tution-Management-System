@@ -1,0 +1,78 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const fmtWhen = (d) => {
+    const dt = new Date(d);
+    const now = new Date();
+    return dt.toDateString() === now.toDateString()
+      ? dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+      : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  };
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container" style="max-width: 860px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Messages</h2>
+        <p class="text-muted small mb-0">Your private conversations with
+          <%= currentUser.role === 'tutor' ? 'students and guardians' : 'tutors' %>.</p>
+      </div>
+      <a href="/blocks" class="btn btn-outline-secondary rounded-pill px-3">
+        <i class="bi bi-slash-circle me-1"></i>Blocked Users
+      </a>
+    </div>
+
+    <div class="otms-card p-0 overflow-hidden">
+      <% if (conversations.length === 0) { %>
+        <div class="text-center py-5 px-3">
+          <i class="bi bi-chat-dots fs-1 text-muted d-block mb-2"></i>
+          <h5 class="fw-bold">No conversations yet</h5>
+          <p class="text-muted small mb-3">
+            <% if (currentUser.role === 'student') { %>
+              Use the <strong>Message</strong> button on a trial slot, an application, or an active tuition to start chatting with a tutor.
+            <% } else { %>
+              Use the <strong>Message</strong> button on a tuition post, a trial request, or an active tuition to start chatting with a student.
+            <% } %>
+          </p>
+          <a href="<%= currentUser.role === 'student' ? '/discovery/trials' : '/tuitions/posts' %>" class="btn btn-primary rounded-pill px-4">
+            <%= currentUser.role === 'student' ? 'Browse Trial Classes' : 'Browse Tuition Posts' %>
+          </a>
+        </div>
+      <% } else { %>
+        <div class="list-group list-group-flush">
+          <% conversations.forEach((c) => { %>
+            <a href="/messages/<%= c.id %>" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3 px-3 px-md-4 <%= c.unread ? 'conversation-unread' : '' %>">
+              <% if (c.other && c.other.avatar) { %>
+                <img src="<%= c.other.avatar %>" alt="" class="avatar-circle avatar-lg" />
+              <% } else { %>
+                <span class="avatar-circle avatar-lg"><%= c.other ? c.other.name.charAt(0).toUpperCase() : '?' %></span>
+              <% } %>
+              <div class="flex-grow-1 min-w-0">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <div class="fw-bold text-truncate">
+                    <%= c.other ? c.other.name : 'Deleted user' %>
+                    <% if (c.other) { %><span class="badge rounded-pill badge-soft-secondary text-capitalize ms-1 fw-normal"><%= c.other.role %></span><% } %>
+                  </div>
+                  <span class="small text-muted flex-shrink-0"><%= fmtWhen(c.lastMessage.createdAt) %></span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <div class="small text-muted text-truncate">
+                    <% if (c.lastMessage.mine) { %><span class="text-secondary">You: </span><% } %><%= c.lastMessage.body %>
+                  </div>
+                  <% if (c.unread) { %>
+                    <span class="badge rounded-pill bg-primary flex-shrink-0"><%= c.unread %></span>
+                  <% } %>
+                </div>
+              </div>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

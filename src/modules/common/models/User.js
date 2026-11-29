@@ -81,4 +81,15 @@ const User = sequelize.define(
   }
 );
 
+// Member 3 (Feature 9.2): never send private fields in JSON API responses.
+// The phone number is only released through /api/contacts/:userId (and the
+// chat / active tuition pages) once a tuition between the two users is active.
+User.prototype.toJSON = function toJSON() {
+  const values = { ...this.get() };
+  delete values.passwordHash;
+  delete values.googleId;
+  delete values.phone;
+  return values;
+};
+
 module.exports = User;

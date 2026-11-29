@@ -13,6 +13,10 @@ const profileRoutes = require('./modules/common/routes/profileRoutes');
 const adminRoutes = require('./modules/common/routes/adminRoutes');
 const tuitionRoutes = require('./modules/tuition/routes/tuitionRoutes');
 const trialRoutes = require('./modules/discovery/routes/trialRoutes');
+const messageRoutes = require('./modules/trust/routes/messageRoutes');
+const blockRoutes = require('./modules/trust/routes/blockRoutes');
+const contactRoutes = require('./modules/trust/routes/contactRoutes');
+const unreadMessages = require('./modules/trust/middlewares/unreadMessages');
 
 const app = express();
 
@@ -76,6 +80,9 @@ app.use(async (req, res, next) => {
   next();
 });
 
+// Member 3: unread message badge for the navbar
+app.use(unreadMessages);
+
 // Common & Feature Module Routes
 app.use('/', dashboardRoutes);
 app.use('/auth', authRoutes);
@@ -89,6 +96,13 @@ app.use('/api/tuitions', tuitionRoutes);
 // Member 1 Module 1: Trial Class Booking (Web + REST API)
 app.use('/discovery/trials', trialRoutes);
 app.use('/api/discovery/trials', trialRoutes);
+
+// Member 3 Module 1: Private Messaging & Blocking (Web + REST API)
+app.use('/messages', messageRoutes);
+app.use('/api/messages', messageRoutes);
+app.use('/blocks', blockRoutes);
+app.use('/api/blocks', blockRoutes);
+app.use('/api/contacts', contactRoutes);
 
 // 404 Handler
 app.use((req, res) => {

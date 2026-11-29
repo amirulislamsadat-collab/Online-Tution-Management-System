@@ -5,6 +5,9 @@ const TuitionApplication = require('../modules/tuition/models/TuitionApplication
 const ActiveTuition = require('../modules/tuition/models/ActiveTuition');
 const TrialSlot = require('../modules/discovery/models/TrialSlot');
 const TrialBooking = require('../modules/discovery/models/TrialBooking');
+const Conversation = require('../modules/trust/models/Conversation');
+const Message = require('../modules/trust/models/Message');
+const Block = require('../modules/trust/models/Block');
 
 // User <-> TuitionPost (Student creates posts)
 User.hasMany(TuitionPost, { foreignKey: 'studentId', as: 'tuitionPosts' });
@@ -82,6 +85,21 @@ TrialBooking.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
 User.hasMany(TrialBooking, { foreignKey: 'tutorId', as: 'tutorTrialBookings' });
 TrialBooking.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
 
+// Member 3 Module 1: Private Messaging & Blocking
+Conversation.belongsTo(User, { foreignKey: 'userOneId', as: 'userOne' });
+Conversation.belongsTo(User, { foreignKey: 'userTwoId', as: 'userTwo' });
+Conversation.hasMany(Message, {
+  foreignKey: 'conversationId',
+  as: 'messages',
+  onDelete: 'CASCADE',
+});
+Message.belongsTo(Conversation, { foreignKey: 'conversationId', as: 'conversation' });
+Message.belongsTo(User, { foreignKey: 'senderId', as: 'sender' });
+
+User.hasMany(Block, { foreignKey: 'blockerId', as: 'blocksMade' });
+Block.belongsTo(User, { foreignKey: 'blockerId', as: 'blocker' });
+Block.belongsTo(User, { foreignKey: 'blockedId', as: 'blocked' });
+
 module.exports = {
   sequelize,
   User,
@@ -90,4 +108,7 @@ module.exports = {
   ActiveTuition,
   TrialSlot,
   TrialBooking,
+  Conversation,
+  Message,
+  Block,
 };

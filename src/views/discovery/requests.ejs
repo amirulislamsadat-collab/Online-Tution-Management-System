@@ -44,6 +44,7 @@
                   <td>
                     <div class="fw-bold"><%= b.student ? b.student.name : 'N/A' %></div>
                     <% if (b.student && b.student.area) { %><div class="small text-muted"><%= b.student.area %></div><% } %>
+                    <% if (b.student) { %><a href="/messages/with/<%= b.student.id %>" class="small text-decoration-none"><i class="bi bi-chat-dots me-1"></i>Message</a><% } %>
                   </td>
                   <td><%= b.slot ? b.slot.subject : '-' %></td>
                   <td>
