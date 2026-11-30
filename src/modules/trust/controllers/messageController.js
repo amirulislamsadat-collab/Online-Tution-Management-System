@@ -1,6 +1,6 @@
 const { Op, fn, col } = require('sequelize');
 const { sequelize, User, Conversation, Message } = require('../../../models');
-const { getBlockState, canSeePhone } = require('../helpers/relationship');
+const { getBlockState } = require('../helpers/relationship');
 
 const BASE = '/messages';
 const MAX_LEN = 2000;
@@ -50,15 +50,7 @@ const validateBody = (raw) => {
 
 // Everything the conversation page / API needs about the other person.
 const buildPeerInfo = async (meId, other) => {
-  const [blockState, phoneVisible] = await Promise.all([
-    getBlockState(meId, other.id),
-    canSeePhone(meId, other.id),
-  ]);
-  let phone = null;
-  if (phoneVisible) {
-    const row = await User.findByPk(other.id, { attributes: ['phone'] });
-    phone = row ? row.phone : null;
-  }
+  const blockState = await getBlockState(meId, other.id);
   return {
     id: other.id,
     name: other.name,
@@ -66,8 +58,6 @@ const buildPeerInfo = async (meId, other) => {
     avatar: other.avatar,
     area: other.area,
     isActive: other.isActive,
-    phoneVisible,
-    phone,
     ...blockState,
   };
 };

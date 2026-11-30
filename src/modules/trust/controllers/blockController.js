@@ -1,5 +1,4 @@
 const { User, Block } = require('../../../models');
-const { canSeePhone, getBlockState } = require('../helpers/relationship');
 
 const wantsJson = (req) =>
   req.originalUrl.startsWith('/api/') || req.headers.accept?.includes('application/json');
@@ -92,41 +91,5 @@ exports.unblockUser = async (req, res) => {
   } catch (err) {
     console.error('Unblock user error:', err);
     return reply(req, res, { status: 500, ok: false, message: 'Could not unblock the user.', redirect: backTo(req) });
-  }
-};
-
-/* -------------------- 9.2 contact / phone visibility -------------------- */
-
-// GET /api/contacts/:userId
-// Returns the other user's phone only when a tuition between them is active.
-exports.getContact = async (req, res) => {
-  try {
-    const me = res.locals.currentUser;
-    const otherId = Number(req.params.userId);
-    const other = await User.findByPk(otherId, { attributes: ['id', 'name', 'role', 'phone', 'isActive'] });
-    if (!other || !other.isActive) {
-      return res.status(404).json({ success: false, message: 'User not found.' });
-    }
-    const [phoneVisible, blockState] = await Promise.all([
-      canSeePhone(me.id, otherId),
-      getBlockState(me.id, otherId),
-    ]);
-    return res.json({
-      success: true,
-      data: {
-        id: other.id,
-        name: other.name,
-        role: other.role,
-        phoneVisible,
-        phone: phoneVisible ? other.phone || null : null,
-        reason: phoneVisible
-          ? null
-          : 'The phone number is shown only after a tuition between you becomes active.',
-        ...blockState,
-      },
-    });
-  } catch (err) {
-    console.error('Get contact error:', err);
-    return res.status(500).json({ success: false, message: 'Failed to load contact info.' });
   }
 };

@@ -6,7 +6,6 @@ const {
   TuitionApplication,
   ActiveTuition,
 } = require('../../../models');
-const { getVisiblePhones } = require('../../trust/helpers/relationship');
 
 const wantsJson = (req) =>
   req.originalUrl.startsWith('/api/') ||
@@ -257,13 +256,9 @@ exports.listActiveTuitions = async (req, res) => {
       return res.json({ success: true, data: activeTuitions });
     }
 
-    // Member 3 (Feature 9.2): phone numbers of the other side, only for active tuitions
-    const visiblePhones = await getVisiblePhones(user.id, activeTuitions);
-
     return res.render('tuition/active-tuitions', {
       title: 'Active Tuitions | OTMS',
       activeTuitions,
-      visiblePhones,
     });
   } catch (err) {
     console.error('Active tuitions error:', err);
