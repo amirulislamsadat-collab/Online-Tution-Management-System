@@ -25,7 +25,7 @@ Modular MVC web application built with **Node.js**, **Express.js**, **EJS**, **B
 
 ### Member 3 — Module 1: Private Messaging & Blocking (Feature 9)
 - **9.1 Private Messaging**: Students and tutors can send each other text messages (1-2000 characters) and open any conversation to see its full history. There is one conversation per pair of users (unique `userOneId`/`userTwoId` index). The inbox shows the last message and an unread count; the navbar shows the total unread badge. The chat page sends without reloading and polls for new messages every 4 seconds (plain `fetch`, so it works on Vercel without websockets) and marks messages as "Seen" when the other side opens them. A new conversation can only be started between a student and a tutor. "Message" buttons are on trial slots, trial requests, my trial bookings, tuition post / applications, and active tuitions.
-- **9.2 Phone Number Privacy**: A user's phone number is shown to the other side only while an `ActiveTuition` between them has status `active` — in the chat header, on the Active Tuitions page, and via `GET /api/contacts/:userId`. `User.toJSON()` strips `phone`, `passwordHash` and `googleId`, so no other JSON endpoint leaks them.
+- **9.2 Phone Number Visibility (removed)**: Removed on the instructor's request to protect user privacy. A user's phone number is never shown to other users, and `User.toJSON()` strips `phone`, `passwordHash` and `googleId` from every JSON response. Students and tutors contact each other through private messages (9.1) instead.
 - **9.3 Blocking**: A user can block / unblock another user (from the chat header or the Blocked Users page). While either side has blocked the other, the following are stopped in both directions: sending messages, tutor applying to the student's tuition post, student accepting the tutor's application, student booking the tutor's trial slot, and the tutor accepting the student's trial booking. The checks are route middlewares in `src/modules/trust/middlewares/blockGuard.js`, plugged into `tuitionRoutes.js` and `trialRoutes.js`, so the other members' controllers are unchanged.
 - **Pages**: `/messages` (inbox), `/messages/:id` (conversation), `/messages/with/:userId` (open or start a chat), `/blocks` (blocked users).
 - **Pending integration**: `requireVerified` in `messageRoutes.js` is a no-op until Feature 10.3 (Module 2).
@@ -129,7 +129,6 @@ All routes need a logged-in student or tutor session. Web pages use the same pat
 | GET | `/api/messages/:id` | One conversation with full history (marks received messages as read) |
 | POST | `/api/messages/:id` | Send a message in a conversation (`body`) |
 | GET | `/api/messages/:id/poll?after=<messageId>` | New messages after an id, block state, and last seen id |
-| GET | `/api/contacts/:userId` | Other user's phone — returned only when a tuition between you is active |
 | GET | `/api/blocks` | Users you have blocked |
 | POST | `/api/blocks/:userId` | Block a user |
 | DELETE | `/api/blocks/:userId` | Unblock a user (web form: `POST /blocks/:userId/unblock`) |

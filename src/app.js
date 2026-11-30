@@ -15,7 +15,6 @@ const tuitionRoutes = require('./modules/tuition/routes/tuitionRoutes');
 const trialRoutes = require('./modules/discovery/routes/trialRoutes');
 const messageRoutes = require('./modules/trust/routes/messageRoutes');
 const blockRoutes = require('./modules/trust/routes/blockRoutes');
-const contactRoutes = require('./modules/trust/routes/contactRoutes');
 const unreadMessages = require('./modules/trust/middlewares/unreadMessages');
 const batchRoutes = require('./modules/classes/routes/batchRoutes');
 
@@ -103,7 +102,6 @@ app.use('/messages', messageRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/blocks', blockRoutes);
 app.use('/api/blocks', blockRoutes);
-app.use('/api/contacts', contactRoutes);
 
 // Member 4 Module 1: Group Batch with Waitlist (Web + REST API)
 app.use('/classes/batches', batchRoutes);
