@@ -2,8 +2,8 @@
 // Controllers call this service; they never talk to SSLCommerz directly.
 
 const IS_SANDBOX = process.env.SSLCOMMERZ_IS_SANDBOX !== 'false';
-const STORE_ID = process.env.SSLCOMMERZ_STORE_ID || 'otms6b143696a8b34';
-const STORE_PASSWD = process.env.SSLCOMMERZ_STORE_PASSWD || 'otms1234';
+const STORE_ID = process.env.SSLCOMMERZ_STORE_ID || '';
+const STORE_PASSWD = process.env.SSLCOMMERZ_STORE_PASSWD || '';
 
 const BASE_API_URL = IS_SANDBOX
   ? 'https://sandbox.sslcommerz.com'
@@ -19,6 +19,13 @@ const TIMEOUT_MS = 12000;
  * @returns {Promise<{success: boolean, gatewayUrl?: string, sessionKey?: string, raw?: object, error?: string}>}
  */
 const initPayment = async (payload) => {
+  if (!STORE_ID || !STORE_PASSWD) {
+    return {
+      success: false,
+      error: 'SSLCommerz credentials are not configured in .env.',
+    };
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -89,6 +96,9 @@ const initPayment = async (payload) => {
 const validateTransaction = async (valId) => {
   if (!valId) {
     return { valid: false, error: 'Missing validation ID (val_id).' };
+  }
+  if (!STORE_ID || !STORE_PASSWD) {
+    return { valid: false, error: 'SSLCommerz credentials are not configured in .env.' };
   }
 
   const controller = new AbortController();
