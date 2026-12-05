@@ -140,6 +140,9 @@ exports.browseBatches = async (req, res) => {
   try {
     const q = (req.query.q || '').trim();
     const where = q ? { subject: { [Op.like]: `%${q}%` } } : {};
+    // Member 1 (Feature 2): "?tutorId=" shows only that tutor's batches (linked from the tutor map).
+    const tutorId = Number.parseInt(req.query.tutorId, 10);
+    if (tutorId > 0) where.tutorId = tutorId;
 
     const batches = await GroupBatch.findAll({
       where,
@@ -157,7 +160,7 @@ exports.browseBatches = async (req, res) => {
     return res.render('classes/batches', {
       title: 'Group Batches | OTMS',
       batches: list,
-      filters: { q },
+      filters: { q, tutorId: tutorId > 0 ? tutorId : null },
       myWaitlist: list.filter((b) => b.myStatus === 'waitlisted'),
     });
   } catch (err) {

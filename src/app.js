@@ -17,6 +17,7 @@ const messageRoutes = require('./modules/trust/routes/messageRoutes');
 const blockRoutes = require('./modules/trust/routes/blockRoutes');
 const unreadMessages = require('./modules/trust/middlewares/unreadMessages');
 const batchRoutes = require('./modules/classes/routes/batchRoutes');
+const tutorMapRoutes = require('./modules/discovery/routes/tutorMapRoutes');
 
 const app = express();
 
@@ -96,6 +97,10 @@ app.use('/api/tuitions', tuitionRoutes);
 // Member 1 Module 1: Trial Class Booking (Web + REST API)
 app.use('/discovery/trials', trialRoutes);
 app.use('/api/discovery/trials', trialRoutes);
+
+// Member 1 Module 2: Nearby Tutor Map (Web + REST API)
+app.use('/discovery/tutors', tutorMapRoutes);
+app.use('/api/discovery/tutors', tutorMapRoutes);
 
 // Member 3 Module 1: Private Messaging & Blocking (Web + REST API)
 app.use('/messages', messageRoutes);

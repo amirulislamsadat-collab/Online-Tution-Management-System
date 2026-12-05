@@ -1,0 +1,223 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+
+<% const isTutor = !!currentUser && currentUser.role === 'tutor'; %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <% if (isTutor) { %>
+        <h2 class="fw-bold mb-1">Set Your Location</h2>
+        <p class="text-muted small mb-0">
+          Click on the map where you teach, then save it. Students searching nearby will find you there.
+        </p>
+      <% } else { %>
+        <h2 class="fw-bold mb-1">Find Nearby Tutors</h2>
+        <p class="text-muted small mb-0">
+          Click on the map to choose a point, pick a radius, and see tutors around it, closest first.
+          Click a tutor's name to see the batches they offer.
+        </p>
+      <% } %>
+    </div>
+
+    <div class="otms-card p-3 p-md-4 mb-4">
+      <div class="row g-2 align-items-center">
+        <% if (!isTutor) { %>
+        <div class="col-md-3">
+          <label for="radius" class="form-label fw-semibold small mb-1">Radius</label>
+          <select id="radius" class="form-select">
+            <% [1, 2, 5, 10, 20, 50].forEach((km) => { %>
+              <option value="<%= km %>" <%= km === defaultRadius ? 'selected' : '' %>><%= km %> km</option>
+            <% }) %>
+          </select>
+        </div>
+        <% } %>
+        <div class="<%= isTutor ? 'col-12' : 'col-md-9' %> d-flex flex-wrap gap-2 align-items-end <%= isTutor ? '' : 'pt-md-4' %>">
+          <% if (currentUser && (currentUser.role === 'student' || currentUser.role === 'tutor')) { %>
+            <button type="button" id="saveLocationBtn" class="btn btn-primary rounded-pill px-3 fw-semibold" disabled>
+              <i class="bi bi-geo-alt-fill me-1"></i>Save as my location
+            </button>
+          <% } else if (!currentUser) { %>
+            <a href="/auth/login" class="btn btn-outline-primary rounded-pill px-3 fw-semibold">
+              Sign in to save your location
+            </a>
+          <% } %>
+          <span id="mapStatus" class="small text-muted align-self-center"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="<%= isTutor ? 'col-12' : 'col-lg-8' %>">
+        <div class="otms-card p-2">
+          <div id="map" style="height: 520px; border-radius: 12px;"></div>
+        </div>
+      </div>
+      <% if (!isTutor) { %>
+      <div class="col-lg-4">
+        <div class="otms-card p-3 h-100">
+          <h6 class="fw-bold mb-3">Tutors within radius <span id="tutorCount" class="badge rounded-pill badge-soft-primary ms-1">0</span></h6>
+          <div id="tutorList" style="max-height: 470px; overflow-y: auto;">
+            <p class="small text-muted mb-0">Click on the map to start.</p>
+          </div>
+        </div>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  (function () {
+    var saved = <%- JSON.stringify(savedLocation).replace(/</g, '\\u003c') %>;
+    var isTutor = <%= isTutor ? 'true' : 'false' %>;
+    var DHAKA = [23.8103, 90.4125];
+
+    var map = L.map('map').setView(saved ? [saved.latitude, saved.longitude] : DHAKA, 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    var tutorLayer = L.layerGroup().addTo(map);
+    var pickMarker = null;
+    var radiusCircle = null;
+    var picked = null; // { lat, lng }
+    var markersById = {};
+
+    var radiusEl = document.getElementById('radius');
+    var statusEl = document.getElementById('mapStatus');
+    var listEl = document.getElementById('tutorList');
+    var countEl = document.getElementById('tutorCount');
+    var saveBtn = document.getElementById('saveLocationBtn');
+
+    // Escape user-provided text before putting it into HTML.
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function setStatus(text, isError) {
+      statusEl.textContent = text || '';
+      statusEl.className = 'small align-self-center ' + (isError ? 'text-danger' : 'text-muted');
+    }
+
+    function setPick(lat, lng) {
+      picked = { lat: lat, lng: lng };
+      if (pickMarker) map.removeLayer(pickMarker);
+      pickMarker = L.circleMarker([lat, lng], { radius: 9, color: '#dc3545', fillColor: '#dc3545', fillOpacity: 0.8 })
+        .addTo(map).bindTooltip('Selected point');
+      if (saveBtn) saveBtn.disabled = false;
+    }
+
+    function drawCircle(km) {
+      if (radiusCircle) map.removeLayer(radiusCircle);
+      radiusCircle = L.circle([picked.lat, picked.lng], {
+        radius: km * 1000, color: '#0d6efd', weight: 1, fillOpacity: 0.05
+      }).addTo(map);
+    }
+
+    function renderTutors(tutors) {
+      tutorLayer.clearLayers();
+      markersById = {};
+      countEl.textContent = tutors.length;
+
+      if (tutors.length === 0) {
+        listEl.innerHTML = '<p class="small text-muted mb-0">No tutors found in this radius. Try a larger one.</p>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      tutors.forEach(function (t) {
+        var batchesUrl = '/classes/batches?tutorId=' + encodeURIComponent(t.id);
+        var popup = '<a href="' + batchesUrl + '" class="fw-bold">' + esc(t.name) + '</a><br>' +
+          (t.subjects ? esc(t.subjects) + '<br>' : '') +
+          esc(t.distanceKm) + ' km away';
+        markersById[t.id] = L.marker([t.latitude, t.longitude]).addTo(tutorLayer).bindPopup(popup);
+
+        var item = document.createElement('div');
+        item.className = 'border rounded-3 p-2 mb-2';
+        item.style.cursor = 'pointer';
+        item.innerHTML =
+          '<div class="d-flex justify-content-between align-items-start">' +
+            '<a href="' + batchesUrl + '" class="fw-bold text-decoration-none" title="View batches offered by ' + esc(t.name) + '">' + esc(t.name) + '</a>' +
+            '<span class="badge rounded-pill badge-soft-primary">' + esc(t.distanceKm) + ' km</span>' +
+          '</div>' +
+          (t.verificationStatus === 'verified'
+            ? '<span class="badge rounded-pill badge-soft-success me-1"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>' : '') +
+          (t.area ? '<div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>' + esc(t.area) + '</div>' : '') +
+          (t.qualification ? '<div class="small text-muted">' + esc(t.qualification) + '</div>' : '') +
+          (t.subjects ? '<div class="small">' + esc(t.subjects) + '</div>' : '');
+        item.addEventListener('click', function () {
+          map.setView([t.latitude, t.longitude], 15);
+          markersById[t.id].openPopup();
+        });
+        listEl.appendChild(item);
+      });
+    }
+
+    function search() {
+      if (!picked) return;
+      var km = Number(radiusEl.value);
+      drawCircle(km);
+      setStatus('Searching...');
+      fetch('/api/discovery/tutors/nearby?lat=' + picked.lat + '&lng=' + picked.lng + '&radius=' + km, {
+        headers: { Accept: 'application/json' }
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (body) {
+          if (!body.success) { setStatus(body.message, true); return; }
+          renderTutors(body.data.tutors);
+          setStatus(body.data.count + ' tutor(s) within ' + km + ' km');
+          map.fitBounds(radiusCircle.getBounds(), { maxZoom: 15 });
+        })
+        .catch(function () { setStatus('Could not load tutors. Please try again.', true); });
+    }
+
+    map.on('click', function (e) {
+      setPick(e.latlng.lat, e.latlng.lng);
+      if (isTutor) {
+        setStatus('Point selected. Press "Save as my location" to confirm.');
+      } else {
+        search();
+      }
+    });
+    if (radiusEl) radiusEl.addEventListener('change', search);
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', function () {
+        if (!picked) return;
+        saveBtn.disabled = true;
+        setStatus('Saving your location...');
+        fetch('/api/discovery/tutors/location', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ latitude: picked.lat, longitude: picked.lng })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (body) { setStatus(body.message, !body.success); })
+          .catch(function () { setStatus('Could not save your location.', true); })
+          .then(function () { saveBtn.disabled = false; });
+      });
+    }
+
+    // Start from the user's saved location, if they have one.
+    if (saved) {
+      setPick(saved.latitude, saved.longitude);
+      if (isTutor) {
+        setStatus('Your saved location' + (saved.area ? ': ' + saved.area : '') + '. Click the map to change it.');
+        if (saveBtn) saveBtn.disabled = true;
+      } else {
+        setStatus('Showing tutors near your saved location' + (saved.area ? ' (' + saved.area + ')' : '') + '.');
+        search();
+      }
+    }
+  })();
+</script>
+
+<%- include('../partials/footer') %>
