@@ -1,0 +1,161 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Payment History</h2>
+        <p class="text-muted small mb-0">
+          <% if (currentUser.role === 'tutor') { %>
+            Monthly tuition fee payments received from your students.
+          <% } else { %>
+            Your online tuition fee payment records and gateway transaction IDs.
+          <% } %>
+        </p>
+      </div>
+      <a href="/tuitions/active" class="btn btn-outline-primary rounded-pill px-3">
+        <i class="bi bi-journal-check me-1"></i>Active Tuitions
+      </a>
+    </div>
+
+    <% if (paymentBanner === 'success') { %>
+      <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        <strong>Payment Confirmed!</strong> SSLCommerz verified your transaction
+        <% if (bannerTranId) { %>(TXN: <code><%= bannerTranId %></code>)<% } %>
+        and marked the month as paid.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    <% } else if (paymentBanner === 'failed' || paymentBanner === 'validation_failed') { %>
+      <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <strong>Payment Failed!</strong> The transaction could not be completed or verified
+        <% if (bannerTranId) { %>(TXN: <code><%= bannerTranId %></code>)<% } %>.
+        The month was not marked as paid.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    <% } else if (paymentBanner === 'cancelled') { %>
+      <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <i class="bi bi-x-circle-fill me-2"></i>
+        <strong>Payment Cancelled.</strong> You cancelled the checkout
+        <% if (bannerTranId) { %>(TXN: <code><%= bannerTranId %></code>)<% } %>.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    <% } else if (paymentBanner === 'not_found' || paymentBanner === 'error') { %>
+      <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2"></i>
+        Could not locate or process that payment transaction.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    <% } %>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="otms-card p-3">
+          <div class="small text-muted">
+            <%= currentUser.role === 'tutor' ? 'Total Confirmed Received' : 'Total Confirmed Paid' %>
+          </div>
+          <div class="fs-4 fw-bold text-success">&#2547;<%= Number(summary.totalAmount).toLocaleString() %></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="otms-card p-3">
+          <div class="small text-muted">Confirmed Transactions</div>
+          <div class="fs-4 fw-bold text-primary"><%= summary.paidCount %></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="otms-card p-3 d-flex align-items-center justify-content-between">
+          <div>
+            <div class="small text-muted">Filter by Status</div>
+            <div class="fw-semibold text-capitalize"><%= selectedStatus || 'All' %></div>
+          </div>
+          <form method="GET" action="/tuitions/payments/history" class="d-flex gap-2">
+            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+              <option value="" <%= !selectedStatus ? 'selected' : '' %>>All</option>
+              <option value="paid" <%= selectedStatus === 'paid' ? 'selected' : '' %>>Paid</option>
+              <option value="pending" <%= selectedStatus === 'pending' ? 'selected' : '' %>>Pending</option>
+              <option value="failed" <%= selectedStatus === 'failed' ? 'selected' : '' %>>Failed</option>
+              <option value="cancelled" <%= selectedStatus === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+            </select>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <% if (payments.length === 0) { %>
+      <div class="otms-card p-5 text-center">
+        <i class="bi bi-receipt fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No payment records found</h5>
+        <p class="text-muted small mb-3">
+          <% if (currentUser.role === 'student') { %>
+            Go to your Active Tuitions to pay a monthly fee online.
+          <% } else { %>
+            Confirmed payments from your students will appear here.
+          <% } %>
+        </p>
+        <a href="/tuitions/active" class="btn btn-primary rounded-pill px-4">Go to Active Tuitions</a>
+      </div>
+    <% } else { %>
+      <div class="otms-card p-0 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted">
+              <tr>
+                <th class="ps-4">Transaction ID</th>
+                <th>Tuition</th>
+                <th><%= currentUser.role === 'tutor' ? 'Student' : 'Tutor' %></th>
+                <th>Month</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th class="pe-4">Date</th>
+              </tr>
+            </thead>
+            <tbody class="small">
+              <% payments.forEach((p) => { %>
+                <tr>
+                  <td class="ps-4"><code><%= p.tranId %></code></td>
+                  <td>
+                    <div class="fw-semibold"><%= p.tuition ? p.tuition.subject : 'Tuition' %></div>
+                    <% if (p.tuition) { %>
+                      <div class="text-muted" style="font-size: 0.78rem;"><%= p.tuition.classLevel %></div>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (currentUser.role === 'tutor') { %>
+                      <%= p.student ? p.student.name : 'Student' %>
+                    <% } else { %>
+                      <%= p.tutor ? p.tutor.name : 'Tutor' %>
+                    <% } %>
+                  </td>
+                  <td><span class="fw-semibold"><%= p.billingMonth %></span></td>
+                  <td class="fw-bold text-primary">&#2547;<%= Number(p.amount).toLocaleString() %></td>
+                  <td><%= p.paymentMethod || 'SSLCommerz' %></td>
+                  <td>
+                    <% if (p.status === 'paid') { %>
+                      <span class="badge rounded-pill badge-soft-success">Paid</span>
+                    <% } else if (p.status === 'pending') { %>
+                      <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Pending</span>
+                    <% } else if (p.status === 'cancelled') { %>
+                      <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Cancelled</span>
+                    <% } else { %>
+                      <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis">Failed</span>
+                    <% } %>
+                  </td>
+                  <td class="pe-4 text-muted">
+                    <%= new Date(p.paidAt || p.createdAt).toLocaleString() %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

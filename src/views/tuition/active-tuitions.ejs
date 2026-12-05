@@ -4,11 +4,16 @@
 
 <main class="py-4 py-md-5">
   <div class="container">
-    <div class="mb-4">
-      <h2 class="fw-bold mb-1">Active Tuitions</h2>
-      <p class="text-muted small mb-0">
-        Confirmed tuitions created when an application is accepted.
-      </p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Active Tuitions</h2>
+        <p class="text-muted small mb-0">
+          Confirmed tuitions created when an application is accepted.
+        </p>
+      </div>
+      <a href="/tuitions/payments/history" class="btn btn-outline-primary rounded-pill px-3">
+        <i class="bi bi-receipt me-1"></i>Payment History
+      </a>
     </div>
 
     <% if (activeTuitions.length === 0) { %>
@@ -74,9 +79,19 @@
                   <span class="small text-muted">Agreed Monthly Fee:</span>
                   <span class="fw-bold text-primary ms-1">&#2547;<%= Number(tuition.monthlyFee).toLocaleString() %>/mo</span>
                 </div>
-                <a href="/tuitions/posts/<%= tuition.postId %>" class="btn btn-sm btn-outline-primary rounded-pill">
-                  View Original Post
-                </a>
+                <div class="d-flex flex-wrap gap-2">
+                  <% if (currentUser.role === 'student' && tuition.status === 'active') { %>
+                    <a href="/tuitions/payments/pay/<%= tuition.id %>" class="btn btn-sm btn-primary rounded-pill px-3">
+                      <i class="bi bi-credit-card me-1"></i>Pay Fee
+                    </a>
+                  <% } %>
+                  <a href="/tuitions/payments/history?tuitionId=<%= tuition.id %>" class="btn btn-sm btn-outline-secondary rounded-pill">
+                    Payments
+                  </a>
+                  <a href="/tuitions/posts/<%= tuition.postId %>" class="btn btn-sm btn-outline-primary rounded-pill">
+                    View Original Post
+                  </a>
+                </div>
               </div>
             </div>
           </div>

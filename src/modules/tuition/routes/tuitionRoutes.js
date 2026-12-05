@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const postController = require('../controllers/tuitionPostController');
 const appController = require('../controllers/applicationController');
+const paymentRoutes = require('./paymentRoutes');
 const { ensureAuthenticated, requireRole } = require('../../../middlewares/authMiddleware');
 // Member 3 (Feature 9.3): stop applications between users who have blocked each other
 const blockGuard = require('../../trust/middlewares/blockGuard');
@@ -40,5 +41,8 @@ router.get(
   requireRole('student', 'tutor'),
   appController.listActiveTuitions
 );
+
+// Member 2 Module 2: Online Fee Payment (Features 6.1 & 6.2)
+router.use('/payments', paymentRoutes);
 
 module.exports = router;

@@ -3,6 +3,7 @@ const User = require('../modules/common/models/User');
 const TuitionPost = require('../modules/tuition/models/TuitionPost');
 const TuitionApplication = require('../modules/tuition/models/TuitionApplication');
 const ActiveTuition = require('../modules/tuition/models/ActiveTuition');
+const TuitionPayment = require('../modules/tuition/models/TuitionPayment');
 const TrialSlot = require('../modules/discovery/models/TrialSlot');
 const TrialBooking = require('../modules/discovery/models/TrialBooking');
 const Conversation = require('../modules/trust/models/Conversation');
@@ -71,6 +72,35 @@ ActiveTuition.belongsTo(User, {
   as: 'tutor',
 });
 
+// Member 2 Module 2: Online Fee Payment (Features 6.1 & 6.2)
+ActiveTuition.hasMany(TuitionPayment, {
+  foreignKey: 'tuitionId',
+  as: 'payments',
+  onDelete: 'CASCADE',
+});
+TuitionPayment.belongsTo(ActiveTuition, {
+  foreignKey: 'tuitionId',
+  as: 'tuition',
+});
+
+User.hasMany(TuitionPayment, {
+  foreignKey: 'studentId',
+  as: 'studentPayments',
+});
+TuitionPayment.belongsTo(User, {
+  foreignKey: 'studentId',
+  as: 'student',
+});
+
+User.hasMany(TuitionPayment, {
+  foreignKey: 'tutorId',
+  as: 'tutorPayments',
+});
+TuitionPayment.belongsTo(User, {
+  foreignKey: 'tutorId',
+  as: 'tutor',
+});
+
 // Member 1 Module 1: Trial Class Booking
 User.hasMany(TrialSlot, { foreignKey: 'tutorId', as: 'trialSlots' });
 TrialSlot.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
@@ -121,6 +151,7 @@ module.exports = {
   TuitionPost,
   TuitionApplication,
   ActiveTuition,
+  TuitionPayment,
   TrialSlot,
   TrialBooking,
   Conversation,
