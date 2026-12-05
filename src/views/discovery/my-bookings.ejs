@@ -1,0 +1,76 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const fmtDate = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const hhmm = (t) => String(t).slice(0, 5);
+  const badge = { pending: 'badge-soft-warning', accepted: 'badge-soft-success', completed: 'badge-soft-primary', declined: 'badge-soft-danger', cancelled: 'badge-soft-secondary' };
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">My Trial Classes</h2>
+        <p class="text-muted small mb-0">Track the trial classes you have booked.</p>
+      </div>
+      <a href="/discovery/trials" class="btn btn-primary rounded-pill px-4 fw-semibold">Find Trial Slots</a>
+    </div>
+
+    <div class="otms-card p-3 p-md-4">
+      <% if (bookings.length === 0) { %>
+        <div class="text-center py-5">
+          <i class="bi bi-calendar-check fs-1 text-muted d-block mb-2"></i>
+          <h5 class="fw-bold">No trial classes booked yet</h5>
+          <p class="text-muted small mb-3">Browse available slots and try a class before you commit.</p>
+          <a href="/discovery/trials" class="btn btn-primary rounded-pill px-4">Browse Trial Slots</a>
+        </div>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Tutor</th>
+                <th>Subject</th>
+                <th>When</th>
+                <th>Mode</th>
+                <th>Status</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% bookings.forEach((b) => { %>
+                <tr>
+                  <td>
+                    <div class="fw-bold"><%= b.tutor ? b.tutor.name : 'N/A' %></div>
+                    <% if (b.tutor && b.tutor.area) { %><div class="small text-muted"><%= b.tutor.area %></div><% } %>
+                    <% if (b.tutor) { %><a href="/messages/with/<%= b.tutor.id %>" class="small text-decoration-none"><i class="bi bi-chat-dots me-1"></i>Message</a><% } %>
+                  </td>
+                  <td><%= b.slot ? b.slot.subject : '-' %></td>
+                  <td>
+                    <% if (b.slot) { %>
+                      <div><%= fmtDate(b.slot.date) %></div>
+                      <div class="small text-muted"><%= hhmm(b.slot.startTime) %> &ndash; <%= hhmm(b.slot.endTime) %></div>
+                    <% } %>
+                  </td>
+                  <td><%= b.slot ? (b.slot.mode === 'home' ? 'At home' : 'Online') : '-' %></td>
+                  <td><span class="badge rounded-pill <%= badge[b.status] %> text-capitalize"><%= b.status %></span></td>
+                  <td class="text-end">
+                    <% if (b.status === 'pending' || b.status === 'accepted') { %>
+                      <form action="/discovery/trials/bookings/<%= b.id %>/cancel" method="POST" class="d-inline" data-confirm="Cancel this trial class?">
+                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Cancel</button>
+                      </form>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

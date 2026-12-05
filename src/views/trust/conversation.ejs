@@ -1,0 +1,103 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const fmtTime = (d) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const fmtDay = (d) => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const lastId = messages.length ? messages[messages.length - 1].id : 0;
+  const sendAction = conversation ? `/messages/${conversation.id}` : `/messages/with/${peer.id}`;
+  let prevDay = null;
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container" style="max-width: 860px;">
+    <div class="mb-3">
+      <a href="/messages" class="text-decoration-none small fw-semibold">
+        <i class="bi bi-arrow-left me-1"></i>All Messages
+      </a>
+    </div>
+
+    <div class="otms-card overflow-hidden chat-card">
+      <!-- Header: who you are talking to, block (9.3) -->
+      <div class="chat-header d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 p-md-4 border-bottom">
+        <div class="d-flex align-items-center gap-3">
+          <% if (peer.avatar) { %>
+            <img src="<%= peer.avatar %>" alt="" class="avatar-circle avatar-lg" />
+          <% } else { %>
+            <span class="avatar-circle avatar-lg"><%= peer.name.charAt(0).toUpperCase() %></span>
+          <% } %>
+          <div>
+            <div class="fw-bold fs-5 lh-sm">
+              <%= peer.name %>
+              <span class="badge rounded-pill badge-soft-secondary text-capitalize fw-normal align-middle"><%= peer.role %></span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <% if (peer.iBlocked) { %>
+            <form action="/blocks/<%= peer.id %>/unblock" method="POST" class="d-inline">
+              <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="bi bi-unlock me-1"></i>Unblock
+              </button>
+            </form>
+          <% } else { %>
+            <form action="/blocks/<%= peer.id %>" method="POST" class="d-inline"
+                  data-confirm="Block <%= peer.name %>? You will not be able to message each other, and applications and trial bookings between you will be stopped until you unblock.">
+              <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                <i class="bi bi-slash-circle me-1"></i>Block
+              </button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Message history (9.1) -->
+      <div id="chatMessages" class="chat-messages p-3 p-md-4"
+           data-conversation-id="<%= conversation ? conversation.id : '' %>"
+           data-last-id="<%= lastId %>">
+        <% if (messages.length === 0) { %>
+          <div id="chatEmpty" class="text-center text-muted small py-5">
+            <i class="bi bi-chat-text fs-2 d-block mb-2"></i>
+            No messages yet. Say hello to <%= peer.name %>!
+          </div>
+        <% } %>
+        <% messages.forEach((m) => {
+             const day = fmtDay(m.createdAt);
+             if (day !== prevDay) { prevDay = day; %>
+          <div class="chat-day text-center small text-muted my-3" data-day="<%= day %>"><span><%= day %></span></div>
+        <% } %>
+          <div class="chat-row <%= m.mine ? 'mine' : 'theirs' %>" data-id="<%= m.id %>">
+            <div class="chat-bubble">
+              <div class="chat-text"><%= m.body %></div>
+              <div class="chat-meta"><%= fmtTime(m.createdAt) %><% if (m.mine) { %> &bull; <%= m.readAt ? 'Seen' : 'Sent' %><% } %></div>
+            </div>
+          </div>
+        <% }) %>
+        <div id="bottom"></div>
+      </div>
+
+      <!-- Composer -->
+      <div class="chat-composer p-3 p-md-4 border-top">
+        <div id="chatBlockedNotice" class="alert alert-warning border-0 rounded-3 small mb-0 <%= canSend ? 'd-none' : '' %>">
+          <i class="bi bi-slash-circle me-1"></i>
+          <span id="chatBlockedText"><%= cannotSendReason || 'You cannot send messages in this conversation.' %></span>
+        </div>
+        <form id="chatForm" action="<%= sendAction %>" method="POST" class="<%= canSend ? '' : 'd-none' %>">
+          <div class="d-flex gap-2 align-items-end">
+            <textarea id="chatInput" name="body" class="form-control rounded-3" rows="2"
+                      maxlength="<%= maxLen %>" required placeholder="Write a message..."></textarea>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+              <i class="bi bi-send me-1"></i>Send
+            </button>
+          </div>
+          <div class="small text-muted mt-1">Press Enter to send, Shift + Enter for a new line.</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/js/messages.js" defer></script>
+<%- include('../partials/footer') %>

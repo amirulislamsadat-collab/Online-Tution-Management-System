@@ -64,6 +64,15 @@ const User = sequelize.define(
       type: DataTypes.STRING(500),
       allowNull: true,
     },
+    // Member 1 (Feature 2): location picked on the map
+    latitude: {
+      type: DataTypes.DECIMAL(10, 7),
+      allowNull: true,
+    },
+    longitude: {
+      type: DataTypes.DECIMAL(10, 7),
+      allowNull: true,
+    },
     isActive: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
@@ -80,5 +89,15 @@ const User = sequelize.define(
     timestamps: true,
   }
 );
+
+// Member 3: never send private fields in JSON API responses.
+// Phone numbers are private and are never shown to other users.
+User.prototype.toJSON = function toJSON() {
+  const values = { ...this.get() };
+  delete values.passwordHash;
+  delete values.googleId;
+  delete values.phone;
+  return values;
+};
 
 module.exports = User;

@@ -14,6 +14,45 @@ Modular MVC web application built with **Node.js**, **Express.js**, **EJS**, **B
 - **5.1 Tuition Posts**: Students can create, edit, close, and delete tuition posts with `subject`, `classLevel`, `daysPerWeek`, `offeredMonthlyFee`, `mode`, `location`, and `description`.
 - **5.2 Applications & Active Tuition**: Tutors can apply to an open post once (enforced in controller + DB unique index). Students can accept one application, which atomically marks it `accepted`, rejects other pending applications, closes the post, and creates an `ActiveTuition` record.
 
+### Member 1 — Module 1: Trial Class Booking (Feature 1)
+- **1.1 Trial Slots**: Tutors can publish, edit, and remove trial class slots with `subject`, `date`, `startTime`, `endTime`, and `mode` (`online` or `home`). Slots must start in the future and end after they start. A booked slot cannot be edited or removed until its booking is declined or cancelled.
+- **1.2 Booking & Responses**: Students can book one trial slot per tutor; booking removes the slot from the available list. Tutors can accept or decline a booking (declining puts the slot back), and students can cancel a pending or accepted booking.
+  - **Concurrency**: booking runs in a transaction with a row lock, so two students cannot book the same slot at once.
+  - **One trial per tutor**: enforced by the database through a unique `activeKey` column on `trial_bookings` (`"<studentId>-<tutorId>"` while a booking is pending, accepted, or completed; `NULL` once declined or cancelled, so a student can retry after a decline or cancellation).
+  - **Completed status**: after the class has started, the tutor can mark an accepted booking `completed`, which Member 3's rating feature (12.1) can build on.
+- **Pages**: `/discovery/trials` (browse & book), `/discovery/trials/my-bookings` (student), `/discovery/trials/my-slots` and `/discovery/trials/requests` (tutor).
+- **Pending integration**: `requireVerified` in `trialRoutes.js` is a no-op placeholder for Member 3's verification middleware (Feature 10.3). Clash detection with other classes (Feature 4.2) is not wired in yet. Blocking (Feature 9.3) is wired in (see Member 3).
+
+### Member 1 — Module 2: Nearby Tutor Map (Feature 2)
+- **2.1 Set Location**: A logged-in student or tutor clicks a point on a Leaflet / OpenStreetMap map and saves it. The point is converted into a readable area name (e.g. "Mirpur, Dhaka") with the **OpenStreetMap Nominatim** reverse-geocoding API, and both the coordinates (`latitude`, `longitude` on `users`) and the area name are saved. If Nominatim is unavailable, the coordinates are still saved, the previous area text is kept, and the response says the name could not be looked up.
+- **2.2 Nearby Tutors**: Anyone can click the map, choose a radius (1, 2, 5, 10, 20, or 50 km), and see active tutors who have saved a location as markers on the map and as a list sorted by distance. The search uses a bounding-box filter in SQL and an exact Haversine distance check. Clicking a tutor's name opens `/classes/batches?tutorId=<id>`, the list of group batches that tutor offers (Member 4's batch page, filtered by tutor). A logged-in tutor sees the page as a "Set Your Location" page only: no radius, tutor list, or tutor count.
+  - **External API layer**: all Nominatim calls live in `src/services/geocodingService.js`, never in a controller. It sends an identifying `User-Agent`, spaces requests at least 1.1 seconds apart (Nominatim allows 1 request per second), and uses a 6-second timeout. No API key is needed. `NOMINATIM_URL` and `NOMINATIM_USER_AGENT` can optionally be set in `.env`.
+  - **Privacy**: the nearby search never returns phone, email, or password hash, and a tutor's coordinates are rounded to 3 decimals (about 110 m) in results. A student's location is only ever returned to that student.
+  - **Validation**: latitude must be between -90 and 90, longitude between -180 and 180, and the radius greater than 0 and at most 50 km.
+- **Pages**: `/discovery/tutors` (map; public).
+- **Existing databases**: `sync({ alter: false })` does not add columns to an existing table. Run this once on every database that already has a `users` table (a fresh database does not need it):
+  ```sql
+  ALTER TABLE users
+    ADD COLUMN latitude DECIMAL(10,7) NULL,
+    ADD COLUMN longitude DECIMAL(10,7) NULL;
+  ```
+
+### Member 3 — Module 1: Private Messaging & Blocking (Feature 9)
+- **9.1 Private Messaging**: Students and tutors can send each other text messages (1-2000 characters) and open any conversation to see its full history. There is one conversation per pair of users (unique `userOneId`/`userTwoId` index). The inbox shows the last message and an unread count; the navbar shows the total unread badge. The chat page sends without reloading and polls for new messages every 4 seconds (plain `fetch`, so it works on Vercel without websockets) and marks messages as "Seen" when the other side opens them. A new conversation can only be started between a student and a tutor. "Message" buttons are on trial slots, trial requests, my trial bookings, tuition post / applications, and active tuitions.
+- **9.2 Phone Number Visibility (removed)**: Removed on the instructor's request to protect user privacy. A user's phone number is never shown to other users, and `User.toJSON()` strips `phone`, `passwordHash` and `googleId` from every JSON response. Students and tutors contact each other through private messages (9.1) instead.
+- **9.3 Blocking**: A user can block / unblock another user (from the chat header or the Blocked Users page). While either side has blocked the other, the following are stopped in both directions: sending messages, tutor applying to the student's tuition post, student accepting the tutor's application, student booking the tutor's trial slot, and the tutor accepting the student's trial booking. The checks are route middlewares in `src/modules/trust/middlewares/blockGuard.js`, plugged into `tuitionRoutes.js` and `trialRoutes.js`, so the other members' controllers are unchanged.
+- **Pages**: `/messages` (inbox), `/messages/:id` (conversation), `/messages/with/:userId` (open or start a chat), `/blocks` (blocked users).
+- **Pending integration**: `requireVerified` in `messageRoutes.js` is a no-op until Feature 10.3 (Module 2).
+
+### Member 4 — Module 1: Group Batch with Waitlist (Feature 13)
+- **13.1 Group Batches**: Tutors can create, edit, and delete a group batch with `subject`, `classLevel`, `schedule`, `feePerStudent`, and `maxSeats` (1-50). Students can browse batches (search by subject), see how many seats are filled, and join a batch while it has a free seat. A student can leave a batch, and the tutor can remove a student. Only the batch's tutor can see the names of the enrolled students.
+- **13.2 Waitlist**: When a batch is full, a student joins its waitlist instead and sees their position (#1, #2, ...). When a seat becomes free (a student leaves, the tutor removes a student, or the tutor adds seats), the first student on the waitlist is moved into the batch automatically. The tutor sees the waitlist in order with the date each student joined.
+  - **Concurrency**: joining, leaving, and editing run in a transaction with a row lock on the batch, so two students cannot take the last seat at the same time.
+  - **No duplicates**: a student can be in a batch or its waitlist only once (controller check + unique `batchId`/`studentId` index on `batch_members` and `batch_waitlist`).
+  - **Seats rule**: a tutor cannot set `maxSeats` below the number of students already in the batch.
+- **Pages**: `/classes/batches` (browse, join, and the student's "My Waitlist" box), `/classes/batches/mine` (tutor: own batches; student: joined batches and waitlist), `/classes/batches/new` and `/classes/batches/:id/edit` (tutor), `/classes/batches/:id` (details; the tutor also sees students and the waitlist).
+- **Pending integration**: `requireVerified` in `batchRoutes.js` is a no-op placeholder for Feature 10.3. Blocking (Feature 9.3) is wired in: a student cannot join a batch of a tutor when either has blocked the other.
+
 ## Modular Structure (4-Member GitHub Workflow)
 
 ```text
@@ -32,9 +71,9 @@ otms/
     └── modules/
         ├── common/               # Shared auth, profile, dashboard, admin
         ├── tuition/              # Member 2 (Module 1 implemented; Modules 2 & 3 go here)
-        ├── discovery/            # Member 1 workspace
-        ├── trust/                # Member 3 workspace
-        └── classes/              # Member 4 workspace
+        ├── discovery/            # Member 1 (Modules 1 & 2 implemented: Trial Class Booking, Nearby Tutor Map)
+        ├── trust/                # Member 3 (Module 1 implemented: Messaging & Blocking)
+        └── classes/              # Member 4 (Module 1 implemented: Group Batch with Waitlist)
 ```
 
 ## Quick Start (Local)
@@ -43,6 +82,7 @@ otms/
    ```sql
    CREATE DATABASE otms_db;
    ```
+   If you already have an `otms_db` from before Feature 2 (Nearby Tutor Map), add the new location columns once (see *Member 1 — Module 2* above for the SQL).
 2. **Configure `.env`**:
    Copy `.env.example` to `.env` and fill in your MySQL and Google OAuth credentials:
    ```bash
@@ -73,3 +113,60 @@ otms/
 - `POST /api/tuitions/posts/:id/apply` — Apply once to open post (Tutor)
 - `POST /api/tuitions/applications/:appId/accept` — Accept application & create ActiveTuition (Owner Student)
 - `GET /api/tuitions/active` — List active tuitions
+
+## REST API Endpoints (Member 1 Module 1)
+All routes are also available as web pages under `/discovery/trials`. Send `Accept: application/json` (or use the `/api/` prefix) to get JSON. Role-protected routes need a logged-in session.
+
+| Method | Endpoint | Role | Description |
+|---|---|---|---|
+| GET | `/api/discovery/trials` | Any | List available future slots (`?q=subject&mode=online\|home`) |
+| GET | `/api/discovery/trials/my-slots` | Tutor | List own slots with active bookings |
+| POST | `/api/discovery/trials/slots` | Tutor | Publish a slot (`subject`, `mode`, `date` `YYYY-MM-DD`, `startTime`, `endTime` `HH:MM`) |
+| PUT | `/api/discovery/trials/slots/:id` | Tutor | Edit an unbooked own slot |
+| DELETE | `/api/discovery/trials/slots/:id` | Tutor | Remove an unbooked own slot |
+| POST | `/api/discovery/trials/slots/:id/book` | Student | Book a slot (one per tutor) |
+| GET | `/api/discovery/trials/my-bookings` | Student | List own trial bookings |
+| PATCH | `/api/discovery/trials/bookings/:id/cancel` | Student | Cancel a pending or accepted booking |
+| GET | `/api/discovery/trials/requests` | Tutor | List booking requests for own slots |
+| PATCH | `/api/discovery/trials/bookings/:id/accept` | Tutor | Accept a pending booking |
+| PATCH | `/api/discovery/trials/bookings/:id/decline` | Tutor | Decline a pending booking (slot becomes available again) |
+| PATCH | `/api/discovery/trials/bookings/:id/complete` | Tutor | Mark an accepted booking completed (after the class has started) |
+
+## REST API Endpoints (Member 1 Module 2)
+The map page is `/discovery/tutors`. The same routes are also available under `/api/discovery/tutors`. Send `Accept: application/json` to get JSON.
+
+| Method | Endpoint | Role | Description |
+|---|---|---|---|
+| GET | `/api/discovery/tutors/nearby?lat=&lng=&radius=` | Any | Active tutors within `radius` km (default 5, max 50) of the point, sorted by distance. Each result has `id`, `name`, `area`, `qualification`, `subjects`, `verificationStatus`, rounded `latitude`/`longitude`, and `distanceKm`. If `lat` and `lng` are omitted, the logged-in user's saved location is used. |
+| PUT | `/api/discovery/tutors/location` | Student / Tutor | Save the user's location (`latitude`, `longitude`). The point is reverse-geocoded with Nominatim and the area name is stored in `area`. Returns `area` and `areaLookedUp`. |
+
+## REST API Endpoints (Member 3 Module 1)
+All routes need a logged-in student or tutor session. Web pages use the same paths without `/api`.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/messages` | Inbox: conversations with last message and unread count |
+| GET | `/api/messages/unread-count` | Total unread messages |
+| GET | `/api/messages/with/:userId` | Conversation with a user (full history), or empty if none yet |
+| POST | `/api/messages/with/:userId` | Send a message to a user (`body`), creating the conversation if needed |
+| GET | `/api/messages/:id` | One conversation with full history (marks received messages as read) |
+| POST | `/api/messages/:id` | Send a message in a conversation (`body`) |
+| GET | `/api/messages/:id/poll?after=<messageId>` | New messages after an id, block state, and last seen id |
+| GET | `/api/blocks` | Users you have blocked |
+| POST | `/api/blocks/:userId` | Block a user |
+| DELETE | `/api/blocks/:userId` | Unblock a user (web form: `POST /blocks/:userId/unblock`) |
+
+## REST API Endpoints (Member 4 Module 1)
+All routes are also available as web pages under `/classes/batches`. Send `Accept: application/json` (or use the `/api/` prefix) to get JSON. Role-protected routes need a logged-in session.
+
+| Method | Endpoint | Role | Description |
+|---|---|---|---|
+| GET | `/api/classes/batches` | Any | List batches with seats filled, seats left, and waitlist count (`?q=subject`, `?tutorId=<id>` for one tutor's batches, linked from the tutor map) |
+| GET | `/api/classes/batches/mine` | Student / Tutor | Tutor: own batches. Student: batches joined or waiting for, with position |
+| GET | `/api/classes/batches/:id` | Any | One batch. Its tutor also gets the enrolled students and the waitlist in order |
+| POST | `/api/classes/batches` | Tutor | Create a batch (`subject`, `classLevel`, `schedule`, `feePerStudent`, `maxSeats`) |
+| PUT | `/api/classes/batches/:id` | Tutor | Edit own batch (extra seats are filled from the waitlist) |
+| DELETE | `/api/classes/batches/:id` | Tutor | Delete own batch (its students and waitlist are removed) |
+| POST | `/api/classes/batches/:id/join` | Student | Join the batch, or its waitlist when the batch is full |
+| DELETE | `/api/classes/batches/:id/members/:studentId` | Student / Tutor | Leave the batch (student) or remove a student (tutor); the first waiting student moves in |
+| DELETE | `/api/classes/batches/:id/waitlist/:studentId` | Student / Tutor | Leave the waitlist (student) or remove a student from it (tutor) |

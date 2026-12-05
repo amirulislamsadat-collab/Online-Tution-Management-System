@@ -1,0 +1,103 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const fmtDate = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const hhmm = (t) => String(t).slice(0, 5);
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Trial Classes</h2>
+        <p class="text-muted small mb-0">Book a short trial class with a tutor before committing to a tuition.</p>
+      </div>
+      <% if (currentUser && currentUser.role === 'tutor') { %>
+        <a href="/discovery/trials/slots/new" class="btn btn-primary rounded-pill px-4 fw-semibold">
+          <i class="bi bi-plus-lg me-1"></i>Publish a Slot
+        </a>
+      <% } %>
+    </div>
+
+    <div class="otms-card p-3 p-md-4 mb-4">
+      <form action="/discovery/trials" method="GET" class="row g-2 align-items-center">
+        <div class="col-md-6">
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" class="form-control border-start-0" name="q" value="<%= filters.q %>" placeholder="Search by subject..." />
+          </div>
+        </div>
+        <div class="col-md-4">
+          <select name="mode" class="form-select">
+            <option value="">All Modes</option>
+            <option value="online" <%= filters.mode === 'online' ? 'selected' : '' %>>Online</option>
+            <option value="home" <%= filters.mode === 'home' ? 'selected' : '' %>>At home</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-grid">
+          <button type="submit" class="btn btn-primary rounded-3 fw-semibold">Filter</button>
+        </div>
+      </form>
+    </div>
+
+    <% if (slots.length === 0) { %>
+      <div class="otms-card p-5 text-center">
+        <i class="bi bi-calendar-x fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No trial slots available</h5>
+        <p class="text-muted small mb-0">Try clearing your filters or check back later.</p>
+      </div>
+    <% } else { %>
+      <div class="row g-4">
+        <% slots.forEach((slot) => { %>
+          <div class="col-md-6 col-lg-4">
+            <div class="otms-card otms-card-hover p-4 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge rounded-pill badge-soft-primary"><%= slot.mode === 'home' ? 'At home' : 'Online' %></span>
+                <% if (slot.tutor.verificationStatus === 'verified') { %>
+                  <span class="badge rounded-pill badge-soft-success"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+                <% } %>
+              </div>
+
+              <h5 class="fw-bold mb-1"><%= slot.subject %></h5>
+              <p class="text-muted small mb-1">
+                <i class="bi bi-calendar3 me-1"></i><%= fmtDate(slot.date) %>
+              </p>
+              <p class="text-muted small mb-3">
+                <i class="bi bi-clock me-1"></i><%= hhmm(slot.startTime) %> &ndash; <%= hhmm(slot.endTime) %>
+              </p>
+
+              <div class="small mb-3">
+                <div class="fw-semibold"><i class="bi bi-person-badge me-1"></i><%= slot.tutor.name %></div>
+                <% if (slot.tutor.qualification) { %><div class="text-muted"><%= slot.tutor.qualification %></div><% } %>
+                <% if (slot.tutor.area) { %><div class="text-muted"><i class="bi bi-geo-alt me-1"></i><%= slot.tutor.area %></div><% } %>
+              </div>
+
+              <div class="mt-auto pt-3 border-top">
+                <% if (!currentUser) { %>
+                  <a href="/auth/login" class="btn btn-sm btn-outline-primary rounded-pill px-3 w-100">Sign in to book</a>
+                <% } else if (currentUser.role !== 'student') { %>
+                  <div class="small text-muted text-center">Only students can book trial classes.</div>
+                <% } else if (bookedTutorIds.includes(slot.tutorId)) { %>
+                  <div class="small text-muted text-center">You already have a trial with this tutor.</div>
+                <% } else { %>
+                  <form action="/discovery/trials/slots/<%= slot.id %>/book" method="POST" data-confirm="Request this trial class?">
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 w-100 fw-semibold">Book Trial Class</button>
+                  </form>
+                <% } %>
+                <% if (currentUser && currentUser.role === 'student') { %>
+                  <a href="/messages/with/<%= slot.tutorId %>" class="btn btn-sm btn-outline-secondary rounded-pill px-3 w-100 mt-2">
+                    <i class="bi bi-chat-dots me-1"></i>Message Tutor
+                  </a>
+                <% } %>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
