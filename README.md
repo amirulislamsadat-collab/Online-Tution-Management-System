@@ -60,7 +60,15 @@ Modular MVC web application built with **Node.js**, **Express.js**, **EJS**, **B
   - **No duplicates**: a student can be in a batch or its waitlist only once (controller check + unique `batchId`/`studentId` index on `batch_members` and `batch_waitlist`).
   - **Seats rule**: a tutor cannot set `maxSeats` below the number of students already in the batch.
 - **Pages**: `/classes/batches` (browse, join, and the student's "My Waitlist" box), `/classes/batches/mine` (tutor: own batches; student: joined batches and waitlist), `/classes/batches/new` and `/classes/batches/:id/edit` (tutor), `/classes/batches/:id` (details; the tutor also sees students and the waitlist).
-- **Integration**: Account verification (Feature 10.3) is wired in: creating, editing and joining a batch need a verified account. Blocking (Feature 9.3) is wired in: a student cannot join a batch of a tutor when either has blocked the other.
+- **Integration**: Account verification (Feature 10.3) is wired in: creating, editing and joining a batch need a verified account. Blocking (Feature 9.3) is wired in: a student cannot join a batch of a tutor when either has blocked the other. The batch list and batch page say why before the student presses Join ("You blocked this tutor" with a link to Blocked Users, or "The tutor has blocked you" with a disabled button), a join request answers 403 with the same reason, and a blocked student on the waitlist is skipped when a seat becomes free (the tutor sees a Blocked badge).
+
+### Member 4 — Module 2: Online Live Class & Attendance (Feature 14)
+- **14.1 Online Class**: A tutor starts an online class for one of their group batches or active tuitions (Member 2). The server asks the **Digital Samba Embedded API** for a new **private** video room (`src/services/digitalSambaService.js`); the developer key never leaves the server. The batch members, or the tuition's student, see a **Join Class** button. The class runs inside the app: Digital Samba's video page is shown in an iframe on `/classes/live/:id/room`. Every person who opens the room gets a personal join link with a token (the tutor joins as the moderator, a student as a speaker), so the room link alone cannot be shared. When the tutor ends the class, the room is deleted at Digital Samba. A room also closes by itself after 3 hours, and such classes are marked as ended.
+- **14.2 Attendance**: A student's attendance is recorded when they press **Join Class** in the app; the room opens only after that, so everyone in the room is counted. Joining again does not count twice (unique `liveClassId`/`studentId` index). The attendance rate is shown for every batch and tuition: the overall rate and each student's rate for the tutor, and the student's own rate for a student. A class counts for a student only if it started after the student joined the batch (or after the tuition started), so a student who joined late is not marked absent for earlier classes.
+- **Tables**: `live_classes` (one row per class; it belongs to a batch **or** a tuition: `batchId` or `tuitionId`, never both) and `class_attendance` (one row per student per class). Deleting a batch or tuition deletes its classes and their attendance (`ON DELETE CASCADE`).
+- **Pages**: `/classes/live` (all of the user's batches and tuitions, live classes first), `/classes/live/batch/:id` and `/classes/live/tuition/:id` (start / join, attendance by student, class history), `/classes/live/:id/room` (the class). Links: **Live Classes** in the navbar (under **My Learning** / **My Teaching**), **Online Classes** on the batch page, **Online Class** on each active tuition.
+- **Integration**: Group batches (Feature 13) and active tuitions (Feature 5) are the two places a class is held. Starting and joining a class need a verified account (Feature 10.3). A student and a tutor who have blocked each other cannot meet in a class (Feature 9.3): joining answers 403 with the reason. The attendance rate is ready for the trust score (Feature 12) and the monthly progress report (Feature 16).
+- **Setup**: add `DIGITAL_SAMBA_DEVELOPER_KEY` to `.env` (free account, no card, at https://dashboard.digitalsamba.com/signup, **Team** → Developer key). Without it the app still runs; starting a class shows that the key is missing.
 
 ## Modular Structure (4-Member GitHub Workflow)
 
@@ -82,7 +90,7 @@ otms/
         ├── tuition/              # Member 2 (Module 1 implemented; Modules 2 & 3 go here)
         ├── discovery/            # Member 1 (Modules 1 & 2 implemented: Trial Class Booking, Nearby Tutor Map)
         ├── trust/                # Member 3 (Modules 1 & 2 implemented: Messaging & Blocking, Account Verification)
-        └── classes/              # Member 4 (Module 1 implemented: Group Batch with Waitlist)
+        └── classes/              # Member 4 (Modules 1 & 2 implemented: Group Batch with Waitlist, Online Live Class & Attendance)
 ```
 
 ## Quick Start (Local)
@@ -93,7 +101,7 @@ otms/
    ```
    If you already have an `otms_db` from before Feature 2 (Nearby Tutor Map), add the new location columns once (see *Member 1 — Module 2* above for the SQL).
 2. **Configure `.env`**:
-   Copy `.env.example` to `.env` and fill in your MySQL and Google OAuth credentials (and the Sightengine / OCR.space keys for account verification):
+   Copy `.env.example` to `.env` and fill in your MySQL and Google OAuth credentials (and the Sightengine / OCR.space keys for account verification, and the Digital Samba developer key for online classes):
    ```bash
    cp .env.example .env
    ```
@@ -189,3 +197,17 @@ All routes are also available as web pages under `/classes/batches`. Send `Accep
 | POST | `/api/classes/batches/:id/join` | Student | Join the batch, or its waitlist when the batch is full |
 | DELETE | `/api/classes/batches/:id/members/:studentId` | Student / Tutor | Leave the batch (student) or remove a student (tutor); the first waiting student moves in |
 | DELETE | `/api/classes/batches/:id/waitlist/:studentId` | Student / Tutor | Leave the waitlist (student) or remove a student from it (tutor) |
+
+## REST API Endpoints (Member 4 Module 2)
+All routes are also web pages under `/classes/live`. Every route needs a logged-in student or tutor session. Starting and joining also need a verified account (Feature 10.3).
+
+| Method | Endpoint | Role | Description |
+|---|---|---|---|
+| GET | `/api/classes/live` | Student / Tutor | All of the user's batches and tuitions with their live class, classes held and attendance rate |
+| GET | `/api/classes/live/batch/:id` | Student / Tutor | One batch: live class, attendance by student (a student gets only their own) and class history |
+| GET | `/api/classes/live/tuition/:id` | Student / Tutor | The same for one active tuition |
+| POST | `/api/classes/live/batch/:id/start` | Tutor | Start a class for own batch (optional `title`); creates a private Digital Samba room. `409` if a class is already live, `502` if Digital Samba fails |
+| POST | `/api/classes/live/tuition/:id/start` | Tutor | Start a class for own active tuition |
+| POST | `/api/classes/live/:id/join` | Student | Join a live class: records attendance (`201`, or `200` if already recorded) and returns `joinUrl`, the personal room link |
+| GET | `/api/classes/live/:id/room` | Student / Tutor | A personal room link (`joinUrl`) for the tutor, or for a student who has joined |
+| POST | `/api/classes/live/:id/end` | Tutor | End the class; the Digital Samba room is deleted |
