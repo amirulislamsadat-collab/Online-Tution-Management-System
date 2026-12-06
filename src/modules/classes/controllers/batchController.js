@@ -1,5 +1,7 @@
 const { Op } = require('sequelize');
-const { sequelize, User, GroupBatch, BatchMember, BatchWaitlist } = require('../../../models');
+const { sequelize, User, GroupBatch, BatchMember, BatchWaitlist, Block } = require('../../../models');
+// Member 3 (Feature 9.3): who has blocked whom
+const { getBlockState, getBlockedUserIds } = require('../../trust/helpers/relationship');
 
 const BASE = '/classes/batches';
 const WHOLE_NUMBER = /^\d+$/;
@@ -80,23 +82,50 @@ const loadOwnBatch = async (req, res, options = {}) => {
 
 // Feature 13.2: moves students from the waitlist into free seats, first come
 // first served (smallest waitlist id first). Runs inside the caller's transaction.
+// Member 3 (Feature 9.3): a waiting student who has blocked the tutor, or whom the
+// tutor has blocked, is skipped: they stay on the waitlist but never move in.
 const fillFreeSeats = async (batch, t) => {
   const movedIn = [];
   let seatsFilled = await BatchMember.count({ where: { batchId: batch.id }, transaction: t });
+  if (seatsFilled >= batch.maxSeats) return movedIn;
 
-  while (seatsFilled < batch.maxSeats) {
-    const next = await BatchWaitlist.findOne({
-      where: { batchId: batch.id },
-      order: [['id', 'ASC']],
-      transaction: t,
-    });
-    if (!next) break;
+  const blockedIds = await getBlockedUserIds(batch.tutorId);
+  const queue = await BatchWaitlist.findAll({
+    where: { batchId: batch.id },
+    order: [['id', 'ASC']],
+    transaction: t,
+  });
+  for (const next of queue) {
+    if (seatsFilled >= batch.maxSeats) break;
+    if (blockedIds.includes(next.studentId)) continue;
     await BatchMember.create({ batchId: batch.id, studentId: next.studentId }, { transaction: t });
     await next.destroy({ transaction: t });
     movedIn.push(next.studentId);
     seatsFilled += 1;
   }
   return movedIn;
+};
+
+// Member 3 (Feature 9.3): for one student, the tutors that are blocked and by whom.
+// A Map: tutorId -> 'you' (the student blocked the tutor) or 'tutor' (the tutor blocked the student).
+const blocksOf = async (studentId) => {
+  const blocks = new Map();
+  if (!studentId) return blocks;
+  const rows = await Block.findAll({
+    where: { [Op.or]: [{ blockerId: studentId }, { blockedId: studentId }] },
+    attributes: ['blockerId', 'blockedId'],
+  });
+  rows.forEach((r) => {
+    if (r.blockerId === studentId) blocks.set(r.blockedId, 'you');
+    else if (!blocks.has(r.blockerId)) blocks.set(r.blockerId, 'tutor');
+  });
+  return blocks;
+};
+
+// What a student is told when a block stops them from joining.
+const BLOCK_MESSAGES = {
+  you: 'You have blocked the tutor of this batch, so you cannot join it. Unblock the tutor first (account menu > Blocked Users).',
+  tutor: 'You cannot join this batch because its tutor has blocked you.',
 };
 
 const tutorInfo = { model: User, as: 'tutor', attributes: ['id', 'name', 'area', 'qualification', 'verificationStatus'] };
@@ -107,8 +136,9 @@ const seatInfo = [
 const waitlistInOrder = [{ model: BatchWaitlist, as: 'waitlist' }, 'id', 'ASC'];
 
 // Turns a batch (with members and waitlist loaded) into what the pages show.
-// studentId is the logged-in student (or null) so we can show their own status.
-const toSummary = (batch, studentId) => {
+// studentId is the logged-in student (or null) so we can show their own status;
+// blocks (from blocksOf) tells if this student and the batch's tutor are blocked.
+const toSummary = (batch, studentId, blocks = new Map()) => {
   const seatsFilled = batch.members.length;
   const position = batch.waitlist.findIndex((w) => w.studentId === studentId) + 1; // 0 = not waiting
   let myStatus = null;
@@ -130,6 +160,7 @@ const toSummary = (batch, studentId) => {
     waitingCount: batch.waitlist.length,
     myStatus,
     myPosition: position > 0 ? position : null,
+    blockedBy: blocks.get(batch.tutorId) || null, // 'you', 'tutor' or null
   };
 };
 
@@ -152,7 +183,8 @@ exports.browseBatches = async (req, res) => {
 
     const user = res.locals.currentUser;
     const studentId = user && user.role === 'student' ? user.id : null;
-    const list = batches.map((b) => toSummary(b, studentId));
+    const blocks = await blocksOf(studentId);
+    const list = batches.map((b) => toSummary(b, studentId, blocks));
 
     if (wantsJson(req)) {
       return res.json({ success: true, data: list });
@@ -190,7 +222,9 @@ exports.listMyBatches = async (req, res) => {
       include: [tutorInfo, ...seatInfo],
       order: [['createdAt', 'DESC'], waitlistInOrder],
     });
-    const list = batches.map((b) => toSummary(b, user.role === 'student' ? user.id : null));
+    const studentId = user.role === 'student' ? user.id : null;
+    const blocks = await blocksOf(studentId);
+    const list = batches.map((b) => toSummary(b, studentId, blocks));
 
     if (wantsJson(req)) {
       return res.json({ success: true, data: list });
@@ -227,12 +261,24 @@ exports.showBatch = async (req, res) => {
 
     const user = res.locals.currentUser;
     const isOwner = Boolean(user && user.id === batch.tutorId);
-    const summary = toSummary(batch, user && user.role === 'student' ? user.id : null);
+    const studentId = user && user.role === 'student' ? user.id : null;
+    const summary = toSummary(batch, studentId, await blocksOf(studentId));
+    // The tutor sees which of their students are blocked (Member 3, Feature 9.3).
+    const blockedIds = isOwner ? await getBlockedUserIds(user.id) : [];
     const students = isOwner
-      ? batch.members.map((m) => ({ student: m.student, joinedAt: m.createdAt }))
+      ? batch.members.map((m) => ({
+        student: m.student,
+        joinedAt: m.createdAt,
+        blocked: blockedIds.includes(m.studentId),
+      }))
       : [];
     const waitlist = isOwner
-      ? batch.waitlist.map((w, i) => ({ position: i + 1, student: w.student, joinedAt: w.createdAt }))
+      ? batch.waitlist.map((w, i) => ({
+        position: i + 1,
+        student: w.student,
+        joinedAt: w.createdAt,
+        blocked: blockedIds.includes(w.studentId),
+      }))
       : [];
 
     if (wantsJson(req)) {
@@ -358,6 +404,27 @@ exports.deleteBatch = async (req, res) => {
 };
 
 /* ------------------- student: join or waitlist (13.1, 13.2) ------------------- */
+
+// Runs before joinBatch (Member 3, Feature 9.3): a student and a tutor who have
+// blocked each other, either way, cannot meet in a batch. The message says which.
+exports.stopIfBlocked = async (req, res, next) => {
+  try {
+    const batch = await GroupBatch.findByPk(req.params.id, { attributes: ['id', 'tutorId'] });
+    if (!batch) return next(); // joinBatch answers 404
+    const { iBlocked, theyBlocked } = await getBlockState(res.locals.currentUser.id, batch.tutorId);
+    if (!iBlocked && !theyBlocked) return next();
+    const blockedBy = iBlocked ? 'you' : 'tutor';
+    return reply(req, res, {
+      status: 403,
+      ok: false,
+      message: BLOCK_MESSAGES[blockedBy],
+      redirect: `${BASE}/${batch.id}`,
+      data: { blockedBy },
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
 
 // POST /classes/batches/:id/join  &  POST /api/classes/batches/:id/join
 exports.joinBatch = async (req, res) => {
