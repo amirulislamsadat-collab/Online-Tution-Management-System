@@ -14,6 +14,8 @@ const VerificationDocument = require('../modules/trust/models/VerificationDocume
 const GroupBatch = require('../modules/classes/models/GroupBatch');
 const BatchMember = require('../modules/classes/models/BatchMember');
 const BatchWaitlist = require('../modules/classes/models/BatchWaitlist');
+const LiveClass = require('../modules/classes/models/LiveClass');
+const ClassAttendance = require('../modules/classes/models/ClassAttendance');
 
 // User <-> TuitionPost (Student creates posts)
 User.hasMany(TuitionPost, { foreignKey: 'studentId', as: 'tuitionPosts' });
@@ -157,6 +159,17 @@ GroupBatch.hasMany(BatchWaitlist, { foreignKey: 'batchId', as: 'waitlist', onDel
 BatchWaitlist.belongsTo(GroupBatch, { foreignKey: 'batchId', as: 'batch', onDelete: 'CASCADE' });
 BatchWaitlist.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
 
+// Member 4 Module 2: Online Live Class & Attendance
+GroupBatch.hasMany(LiveClass, { foreignKey: 'batchId', as: 'liveClasses', onDelete: 'CASCADE' });
+LiveClass.belongsTo(GroupBatch, { foreignKey: 'batchId', as: 'batch', onDelete: 'CASCADE' });
+ActiveTuition.hasMany(LiveClass, { foreignKey: 'tuitionId', as: 'liveClasses', onDelete: 'CASCADE' });
+LiveClass.belongsTo(ActiveTuition, { foreignKey: 'tuitionId', as: 'tuition', onDelete: 'CASCADE' });
+LiveClass.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
+
+LiveClass.hasMany(ClassAttendance, { foreignKey: 'liveClassId', as: 'attendance', onDelete: 'CASCADE' });
+ClassAttendance.belongsTo(LiveClass, { foreignKey: 'liveClassId', as: 'liveClass', onDelete: 'CASCADE' });
+ClassAttendance.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
+
 module.exports = {
   sequelize,
   User,
@@ -174,4 +187,6 @@ module.exports = {
   GroupBatch,
   BatchMember,
   BatchWaitlist,
+  LiveClass,
+  ClassAttendance,
 };
