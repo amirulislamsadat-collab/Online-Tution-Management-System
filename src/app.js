@@ -16,6 +16,8 @@ const trialRoutes = require('./modules/discovery/routes/trialRoutes');
 const messageRoutes = require('./modules/trust/routes/messageRoutes');
 const blockRoutes = require('./modules/trust/routes/blockRoutes');
 const unreadMessages = require('./modules/trust/middlewares/unreadMessages');
+const verificationRoutes = require('./modules/trust/routes/verificationRoutes');
+const verificationLocals = require('./modules/trust/middlewares/verificationLocals');
 const batchRoutes = require('./modules/classes/routes/batchRoutes');
 const tutorMapRoutes = require('./modules/discovery/routes/tutorMapRoutes');
 
@@ -84,6 +86,9 @@ app.use(async (req, res, next) => {
 // Member 3: unread message badge for the navbar
 app.use(unreadMessages);
 
+// Member 3 (Feature 10.3): verification status for the dashboard banner and navbar
+app.use(verificationLocals);
+
 // Common & Feature Module Routes
 app.use('/', dashboardRoutes);
 app.use('/auth', authRoutes);
@@ -107,6 +112,10 @@ app.use('/messages', messageRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/blocks', blockRoutes);
 app.use('/api/blocks', blockRoutes);
+
+// Member 3 Module 2: Account Verification & Access Control (Web + REST API)
+app.use('/verification', verificationRoutes);
+app.use('/api/verification', verificationRoutes);
 
 // Member 4 Module 1: Group Batch with Waitlist (Web + REST API)
 app.use('/classes/batches', batchRoutes);

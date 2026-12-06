@@ -97,6 +97,13 @@
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
+        // Feature 10.3: an unverified sender is asked to verify their account first.
+        if (json.verifyUrl) {
+          if (window.confirm(`${json.message}\n\nOpen the Account Verification page now?`)) {
+            window.location.href = json.verifyUrl;
+          }
+          return;
+        }
         if (res.status === 403) setCanSend(false, json.message);
         else alert(json.message || 'Could not send the message.');
         return;

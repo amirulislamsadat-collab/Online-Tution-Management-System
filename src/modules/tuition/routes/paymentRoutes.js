@@ -2,18 +2,22 @@ const express = require('express');
 const router = express.Router();
 const paymentController = require('../controllers/paymentController');
 const { ensureAuthenticated, requireRole } = require('../../../middlewares/authMiddleware');
+// Member 3 (Feature 10.3): paying a fee needs a verified account
+const requireVerified = require('../../trust/middlewares/requireVerified');
 
 // Student: Pay Monthly Fee (Feature 6.1)
 router.get(
   '/pay/:tuitionId',
   ensureAuthenticated,
   requireRole('student'),
+  requireVerified,
   paymentController.showPayForm
 );
 router.post(
   '/initiate/:tuitionId',
   ensureAuthenticated,
   requireRole('student'),
+  requireVerified,
   paymentController.initiatePayment
 );
 

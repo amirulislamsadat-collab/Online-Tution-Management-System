@@ -21,7 +21,7 @@ Modular MVC web application built with **Node.js**, **Express.js**, **EJS**, **B
   - **One trial per tutor**: enforced by the database through a unique `activeKey` column on `trial_bookings` (`"<studentId>-<tutorId>"` while a booking is pending, accepted, or completed; `NULL` once declined or cancelled, so a student can retry after a decline or cancellation).
   - **Completed status**: after the class has started, the tutor can mark an accepted booking `completed`, which Member 3's rating feature (12.1) can build on.
 - **Pages**: `/discovery/trials` (browse & book), `/discovery/trials/my-bookings` (student), `/discovery/trials/my-slots` and `/discovery/trials/requests` (tutor).
-- **Pending integration**: `requireVerified` in `trialRoutes.js` is a no-op placeholder for Member 3's verification middleware (Feature 10.3). Clash detection with other classes (Feature 4.2) is not wired in yet. Blocking (Feature 9.3) is wired in (see Member 3).
+- **Integration**: Account verification (Feature 10.3) and blocking (Feature 9.3) are wired in (see Member 3). Clash detection with other classes (Feature 4.2) is not wired in yet.
 
 ### Member 1 — Module 2: Nearby Tutor Map (Feature 2)
 - **2.1 Set Location**: A logged-in student or tutor clicks a point on a Leaflet / OpenStreetMap map and saves it. The point is converted into a readable area name (e.g. "Mirpur, Dhaka") with the **OpenStreetMap Nominatim** reverse-geocoding API, and both the coordinates (`latitude`, `longitude` on `users`) and the area name are saved. If Nominatim is unavailable, the coordinates are still saved, the previous area text is kept, and the response says the name could not be looked up.
@@ -42,7 +42,16 @@ Modular MVC web application built with **Node.js**, **Express.js**, **EJS**, **B
 - **9.2 Phone Number Visibility (removed)**: Removed on the instructor's request to protect user privacy. A user's phone number is never shown to other users, and `User.toJSON()` strips `phone`, `passwordHash` and `googleId` from every JSON response. Students and tutors contact each other through private messages (9.1) instead.
 - **9.3 Blocking**: A user can block / unblock another user (from the chat header or the Blocked Users page). While either side has blocked the other, the following are stopped in both directions: sending messages, tutor applying to the student's tuition post, student accepting the tutor's application, student booking the tutor's trial slot, and the tutor accepting the student's trial booking. The checks are route middlewares in `src/modules/trust/middlewares/blockGuard.js`, plugged into `tuitionRoutes.js` and `trialRoutes.js`, so the other members' controllers are unchanged.
 - **Pages**: `/messages` (inbox), `/messages/:id` (conversation), `/messages/with/:userId` (open or start a chat), `/blocks` (blocked users).
-- **Pending integration**: `requireVerified` in `messageRoutes.js` is a no-op until Feature 10.3 (Module 2).
+- **Integration**: sending a message needs a verified account (Feature 10.3).
+
+### Member 3 — Module 2: Account Verification & Access Control (Feature 10)
+- **10.1 Document Upload & Content Check**: On `/verification` a user uploads images of their documents: a **tutor** uploads a certificate **and** a student ID; a **student / guardian** uploads a student ID **or** a guardian's NID. Only JPG and PNG images up to **1 MB** each are accepted. Each image is checked with the **Sightengine** Image Moderation API (`nudity-2.1`, `offensive-2.0`, `gore-2.0`, `violence` models). An image with nudity, offensive, or violent content (score ≥ `SIGHTENGINE_THRESHOLD`, default 0.5) is rejected automatically and the reason is shown, e.g. *"Your Student ID was rejected because it appears to contain nudity or sexual content."*
+- **10.2 Name Check & Automatic Decision**: The text in each accepted document is read with the **OCR.space** OCR API and must contain the user's registered name (case, punctuation and word order are ignored; title words such as Md / Mohammad are not required; small OCR mistakes are tolerated). If every document matches, the account is marked **Verified**; otherwise the request is marked **Rejected** with the reason and the user can upload a clearer copy. No manual admin review is needed.
+  - **External API layer**: `src/services/sightengineService.js` and `src/services/ocrSpaceService.js`. Keys go in `.env`: `SIGHTENGINE_API_USER`, `SIGHTENGINE_API_SECRET`, `OCR_SPACE_API_KEY`.
+  - Images are kept in memory only (`multer.memoryStorage()`) while they are checked; they are not written to disk (this also works on Vercel).
+- **10.3 Access Control**: Unverified users can see their dashboard and browse the platform. When they try an action, the `requireVerified` middleware (`src/modules/trust/middlewares/requireVerified.js`) asks them to apply for verification, or to wait if their verification is still pending. It is plugged into: creating / editing tuition posts, applying to a post, accepting an application, paying a fee (Member 2); creating / editing trial slots, booking a slot, accepting a booking (Member 1); sending messages (Member 3); creating / editing and joining a batch (Member 4). Web pages redirect to `/verification` with a message; the API answers `403` with `code: "VERIFICATION_REQUIRED"` or `"VERIFICATION_PENDING"`. The dashboard shows unverified users a link to apply. Admins are not checked.
+- **Pages**: `/verification` (status, upload form, latest result).
+- **Database**: two new tables, `verification_requests` and `verification_documents`, are created automatically by `sequelize.sync()`. The existing `users.verificationStatus` column (`unverified` / `pending` / `verified`) is used, so no SQL is needed.
 
 ### Member 4 — Module 1: Group Batch with Waitlist (Feature 13)
 - **13.1 Group Batches**: Tutors can create, edit, and delete a group batch with `subject`, `classLevel`, `schedule`, `feePerStudent`, and `maxSeats` (1-50). Students can browse batches (search by subject), see how many seats are filled, and join a batch while it has a free seat. A student can leave a batch, and the tutor can remove a student. Only the batch's tutor can see the names of the enrolled students.
@@ -51,7 +60,7 @@ Modular MVC web application built with **Node.js**, **Express.js**, **EJS**, **B
   - **No duplicates**: a student can be in a batch or its waitlist only once (controller check + unique `batchId`/`studentId` index on `batch_members` and `batch_waitlist`).
   - **Seats rule**: a tutor cannot set `maxSeats` below the number of students already in the batch.
 - **Pages**: `/classes/batches` (browse, join, and the student's "My Waitlist" box), `/classes/batches/mine` (tutor: own batches; student: joined batches and waitlist), `/classes/batches/new` and `/classes/batches/:id/edit` (tutor), `/classes/batches/:id` (details; the tutor also sees students and the waitlist).
-- **Pending integration**: `requireVerified` in `batchRoutes.js` is a no-op placeholder for Feature 10.3. Blocking (Feature 9.3) is wired in: a student cannot join a batch of a tutor when either has blocked the other.
+- **Integration**: Account verification (Feature 10.3) is wired in: creating, editing and joining a batch need a verified account. Blocking (Feature 9.3) is wired in: a student cannot join a batch of a tutor when either has blocked the other.
 
 ## Modular Structure (4-Member GitHub Workflow)
 
@@ -72,7 +81,7 @@ otms/
         ├── common/               # Shared auth, profile, dashboard, admin
         ├── tuition/              # Member 2 (Module 1 implemented; Modules 2 & 3 go here)
         ├── discovery/            # Member 1 (Modules 1 & 2 implemented: Trial Class Booking, Nearby Tutor Map)
-        ├── trust/                # Member 3 (Module 1 implemented: Messaging & Blocking)
+        ├── trust/                # Member 3 (Modules 1 & 2 implemented: Messaging & Blocking, Account Verification)
         └── classes/              # Member 4 (Module 1 implemented: Group Batch with Waitlist)
 ```
 
@@ -84,7 +93,7 @@ otms/
    ```
    If you already have an `otms_db` from before Feature 2 (Nearby Tutor Map), add the new location columns once (see *Member 1 — Module 2* above for the SQL).
 2. **Configure `.env`**:
-   Copy `.env.example` to `.env` and fill in your MySQL and Google OAuth credentials:
+   Copy `.env.example` to `.env` and fill in your MySQL and Google OAuth credentials (and the Sightengine / OCR.space keys for account verification):
    ```bash
    cp .env.example .env
    ```
@@ -155,6 +164,16 @@ All routes need a logged-in student or tutor session. Web pages use the same pat
 | GET | `/api/blocks` | Users you have blocked |
 | POST | `/api/blocks/:userId` | Block a user |
 | DELETE | `/api/blocks/:userId` | Unblock a user (web form: `POST /blocks/:userId/unblock`) |
+
+## REST API Endpoints (Member 3 Module 2)
+Needs a logged-in student or tutor session. The web page is `/verification`.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/verification` | Current `verificationStatus`, required documents for the role, and the latest request with its result |
+| POST | `/api/verification` | Upload documents as `multipart/form-data`. Tutor: `certificate` and `studentId` files. Student: `documentType` (`student_id` or `guardian_nid`) and a `document` file. JPG/PNG, max 1 MB each. Returns `201` when verified, `422` with the reason when rejected, `400` for an invalid upload, `409` if already verified or still pending |
+
+Any action route listed under Feature 10.3 answers an unverified user with `403` and `{ "code": "VERIFICATION_REQUIRED" | "VERIFICATION_PENDING", "verifyUrl": "/verification" }`.
 
 ## REST API Endpoints (Member 4 Module 1)
 All routes are also available as web pages under `/classes/batches`. Send `Accept: application/json` (or use the `/api/` prefix) to get JSON. Role-protected routes need a logged-in session.
