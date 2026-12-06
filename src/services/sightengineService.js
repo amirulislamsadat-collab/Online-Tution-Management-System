@@ -3,7 +3,7 @@
 // Controllers call this service; they never talk to Sightengine directly.
 
 const API_URL = 'https://api.sightengine.com/1.0/check.json';
-const MODELS = 'nudity-2.1,offensive-2.0,gore-2.0,violence';
+const MODELS = 'nudity-2.1,offensive-2.0,gore-2.0,violence'; //sightengine calls these models for checking the image
 const TIMEOUT_MS = 20000;
 
 // A score at or above this value counts as unsafe (0-1, default 0.5).
@@ -22,9 +22,13 @@ const maxOf = (obj, keys) =>
  * Turns a Sightengine response into a safe / unsafe decision with readable reasons.
  * Exported so it can be tested without calling the API.
  */
-const evaluate = (data, threshold = getThreshold()) => {
+const evaluate = (data, threshold = getThreshold()) => {  //Every category gives a probability between 0 (certainly not) and 1 (certainly yes). 
+  //a category with a score of 0.5 or more counts as unsafe. This is the default in getThreshold() and can be changed with SIGHTENGINE_THRESHOLD in .env without touching the code. 0.5 means "more likely than not".
+
+
   const scores = {
-    nudity: maxOf(data.nudity, ['sexual_activity', 'sexual_display', 'erotica', 'very_suggestive']),
+    nudity: maxOf(data.nudity, ['sexual_activity', 'sexual_display', 'erotica', 'very_suggestive']),  //maxOf takes the highest score inside a category. One strong signal is enough to flag the category.
+
     offensive: maxOf(data.offensive, [
       'nazi',
       'asian_swastika',
@@ -37,7 +41,7 @@ const evaluate = (data, threshold = getThreshold()) => {
     violence: maxOf(data.violence?.classes, ['physical_violence', 'firearm_threat']),
   };
 
-  const reasons = [];
+  const reasons = [];    //We collect a readable reason for each unsafe category 
   if (scores.nudity >= threshold) reasons.push('nudity or sexual content');
   if (scores.offensive >= threshold) reasons.push('offensive symbols or gestures');
   if (scores.gore >= threshold || scores.violence >= threshold) reasons.push('violent or gory content');
@@ -55,25 +59,28 @@ const moderateImage = async (file) => {
     return { ok: false, error: 'Sightengine is not configured (SIGHTENGINE_API_USER / SIGHTENGINE_API_SECRET).' };
   }
 
-  const controller = new AbortController();
+  const controller = new AbortController(); // If Sightengine takes more than 20 seconds, we cancel the request so the user does not wait forever.
+
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const form = new FormData();
+    const form = new FormData();  //Build the form: the image bytes as media, the list of models, and the two key fields. FormData and Blob are built into Node 18+, so no extra library is needed.
+
     form.append('media', new Blob([file.buffer], { type: file.mimetype }), file.originalname || 'document.jpg');
     form.append('models', MODELS);
     form.append('api_user', process.env.SIGHTENGINE_API_USER);
     form.append('api_secret', process.env.SIGHTENGINE_API_SECRET);
 
-    const response = await fetch(API_URL, { method: 'POST', body: form, signal: controller.signal });
+    const response = await fetch(API_URL, { method: 'POST', body: form, signal: controller.signal });  //POST it with fetch and read the JSON answer.
+
     const data = await response.json().catch(() => null);
 
     if (!response.ok || !data || data.status !== 'success') {
       const message = data?.error?.message || `HTTP ${response.status}`;
-      return { ok: false, error: `Sightengine error: ${message}` };
+      return { ok: false, error: `Sightengine error: ${message}` };  //If the answer is not status: "success" (wrong key, quota used up, server error), return { ok: false, error }. The caller treats this as "the service is down".
     }
 
-    return { ok: true, ...evaluate(data) };
+    return { ok: true, ...evaluate(data) };     //Otherwise pass the scores to evaluate and return { ok: true, safe, reasons, scores }.
   } catch (err) {
     console.error('Sightengine moderateImage error:', err.message);
     return {
