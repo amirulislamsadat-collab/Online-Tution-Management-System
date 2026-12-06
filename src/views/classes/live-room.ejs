@@ -1,0 +1,38 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-3">
+  <div class="container-fluid px-3 px-lg-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <span class="badge rounded-pill bg-danger me-2"><i class="bi bi-broadcast me-1"></i>LIVE</span>
+        <strong><%= liveClass.title %></strong>
+        <span class="small text-muted ms-2">
+          Started <%= new Date(liveClass.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) %>
+        </span>
+      </div>
+      <div class="d-flex gap-2">
+        <% if (isTutor) { %>
+          <form action="/classes/live/<%= liveClass.id %>/end" method="POST" class="m-0"
+            data-confirm="End the class for everyone? The video room will close.">
+            <button type="submit" class="btn btn-danger btn-sm rounded-pill px-3">End Class</button>
+          </form>
+        <% } %>
+        <a href="<%= backUrl %>" class="btn btn-light border btn-sm rounded-pill px-3">Leave Room</a>
+      </div>
+    </div>
+
+    <!-- Digital Samba's ready-made video page, shown inside our page. The token in the
+         link lets only this user in, so the link cannot be shared. -->
+    <iframe
+      src="<%= joinUrl %>"
+      title="Live class video room"
+      class="w-100 rounded-3 border bg-dark"
+      style="height: 75vh; min-height: 480px;"
+      allow="camera; microphone; fullscreen; display-capture; autoplay"
+    ></iframe>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
