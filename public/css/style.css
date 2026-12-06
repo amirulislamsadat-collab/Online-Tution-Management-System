@@ -29,6 +29,37 @@ main {
   border-bottom: 1px solid var(--otms-border);
 }
 
+/* Every navbar link stays on one line. On laptop screens (1200px to 1399px)
+   the links are a little closer together, and up to 1599px the account button
+   shows only the avatar, so the whole bar fits; below 1200px the bar becomes
+   the menu button. */
+.otms-navbar .nav-link,
+.otms-navbar .btn {
+  white-space: nowrap;
+}
+
+.otms-navbar .btn {
+  flex-shrink: 0;
+}
+
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .otms-navbar .navbar-nav {
+    gap: 0 !important;
+  }
+
+  .otms-navbar .navbar-nav .nav-link {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1599.98px) {
+  .otms-navbar .otms-nav-name {
+    display: none !important;
+  }
+}
+
 .brand-mark {
   width: 36px;
   height: 36px;

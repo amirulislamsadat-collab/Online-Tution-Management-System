@@ -1,4 +1,4 @@
-<nav class="navbar navbar-expand-lg otms-navbar sticky-top py-2">
+<nav class="navbar navbar-expand-xl otms-navbar sticky-top py-2">
   <div class="container">
     <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark" href="/">
       <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
@@ -18,7 +18,7 @@
     </button>
 
     <div class="collapse navbar-collapse" id="otmsNavbar">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
+      <ul class="navbar-nav me-auto mb-2 mb-xl-0 ms-xl-3 gap-xl-1">
         <li class="nav-item">
           <a class="nav-link <%= currentPath === '/' ? 'active fw-semibold text-primary' : '' %>" href="/">
             Home
@@ -60,54 +60,52 @@
               </a>
             </li>
           <% } %>
-          <% if (currentUser.role === 'student') { %>
-            <li class="nav-item">
-              <a class="nav-link <%= currentPath === '/tuitions/my-posts' ? 'active fw-semibold text-primary' : '' %>" href="/tuitions/my-posts">
-                My Posts
+          <%
+            // The personal pages of a student or tutor sit in one dropdown, so the
+            // navbar fits on one line on a laptop screen.
+            const myLinks = currentUser.role === 'student'
+              ? [
+                  { href: '/tuitions/my-posts', label: 'My Posts', icon: 'bi-journal-text' },
+                  { href: '/tuitions/active', label: 'Active Tuitions', icon: 'bi-people' },
+                  { href: '/discovery/trials/my-bookings', label: 'My Trials', icon: 'bi-calendar-check' },
+                  { href: '/classes/batches/mine', label: 'My Batches', icon: 'bi-collection' },
+                  { href: '/classes/live', label: 'Live Classes', icon: 'bi-camera-video', prefix: true },
+                ]
+              : currentUser.role === 'tutor'
+                ? [
+                    { href: '/discovery/trials/my-slots', label: 'My Slots', icon: 'bi-calendar-plus' },
+                    { href: '/discovery/trials/requests', label: 'Trial Requests', icon: 'bi-inbox' },
+                    { href: '/tuitions/my-applications', label: 'My Applications', icon: 'bi-send' },
+                    { href: '/tuitions/active', label: 'Active Tuitions', icon: 'bi-people' },
+                    { href: '/classes/batches/mine', label: 'My Batches', icon: 'bi-collection' },
+                    { href: '/classes/live', label: 'Live Classes', icon: 'bi-camera-video', prefix: true },
+                  ]
+                : [];
+            const isHere = (l) => (l.prefix ? currentPath.startsWith(l.href) : currentPath === l.href);
+          %>
+          <% if (myLinks.length) { %>
+            <li class="nav-item dropdown">
+              <a
+                class="nav-link dropdown-toggle <%= myLinks.some(isHere) ? 'active fw-semibold text-primary' : '' %>"
+                href="#"
+                role="button"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+                <%= currentUser.role === 'student' ? 'My Learning' : 'My Teaching' %>
               </a>
+              <ul class="dropdown-menu shadow-sm border-0">
+                <% myLinks.forEach((l) => { %>
+                  <li>
+                    <a class="dropdown-item <%= isHere(l) ? 'active' : '' %>" href="<%= l.href %>">
+                      <i class="bi <%= l.icon %> me-2"></i><%= l.label %>
+                    </a>
+                  </li>
+                <% }) %>
+              </ul>
             </li>
-            <li class="nav-item">
-              <a class="nav-link <%= currentPath === '/tuitions/active' ? 'active fw-semibold text-primary' : '' %>" href="/tuitions/active">
-                Active Tuitions
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link <%= currentPath === '/discovery/trials/my-bookings' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials/my-bookings">
-                My Trials
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link <%= currentPath === '/classes/batches/mine' ? 'active fw-semibold text-primary' : '' %>" href="/classes/batches/mine">
-                My Batches
-              </a>
-            </li>
-          <% } else if (currentUser.role === 'tutor') { %>
-            <li class="nav-item">
-              <a class="nav-link <%= currentPath === '/discovery/trials/my-slots' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials/my-slots">
-                My Slots
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link <%= currentPath === '/discovery/trials/requests' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials/requests">
-                Trial Requests
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link <%= currentPath === '/classes/batches/mine' ? 'active fw-semibold text-primary' : '' %>" href="/classes/batches/mine">
-                My Batches
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link <%= currentPath === '/tuitions/my-applications' ? 'active fw-semibold text-primary' : '' %>" href="/tuitions/my-applications">
-                My Applications
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link <%= currentPath === '/tuitions/active' ? 'active fw-semibold text-primary' : '' %>" href="/tuitions/active">
-                Active Tuitions
-              </a>
-            </li>
-          <% } else if (currentUser.role === 'admin') { %>
+          <% } %>
+          <% if (currentUser.role === 'admin') { %>
             <li class="nav-item">
               <a class="nav-link <%= currentPath.startsWith('/admin') ? 'active fw-semibold text-primary' : '' %>" href="/admin">
                 Admin Panel
@@ -136,7 +134,7 @@
               <% } else { %>
                 <span class="avatar-circle"><%= currentUser.name.charAt(0).toUpperCase() %></span>
               <% } %>
-              <span class="small fw-semibold d-none d-sm-inline"><%= currentUser.name %></span>
+              <span class="small fw-semibold d-none d-sm-inline otms-nav-name"><%= currentUser.name %></span>
               <span class="badge rounded-pill badge-soft-primary text-capitalize"><%= currentUser.role %></span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">

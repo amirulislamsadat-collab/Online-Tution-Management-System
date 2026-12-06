@@ -19,6 +19,7 @@ const unreadMessages = require('./modules/trust/middlewares/unreadMessages');
 const verificationRoutes = require('./modules/trust/routes/verificationRoutes');
 const verificationLocals = require('./modules/trust/middlewares/verificationLocals');
 const batchRoutes = require('./modules/classes/routes/batchRoutes');
+const liveClassRoutes = require('./modules/classes/routes/liveClassRoutes');
 const tutorMapRoutes = require('./modules/discovery/routes/tutorMapRoutes');
 
 const app = express();
@@ -120,6 +121,10 @@ app.use('/api/verification', verificationRoutes);
 // Member 4 Module 1: Group Batch with Waitlist (Web + REST API)
 app.use('/classes/batches', batchRoutes);
 app.use('/api/classes/batches', batchRoutes);
+
+// Member 4 Module 2: Online Live Class & Attendance (Web + REST API)
+app.use('/classes/live', liveClassRoutes);
+app.use('/api/classes/live', liveClassRoutes);
 
 // 404 Handler
 app.use((req, res) => {

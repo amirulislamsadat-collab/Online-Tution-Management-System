@@ -1,0 +1,166 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const fmt = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const rateText = (rate) => (rate === null ? '-' : rate + '%');
+  const live = group.liveClass;
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <span class="badge rounded-pill <%= group.type === 'batch' ? 'badge-soft-primary' : 'badge-soft-success' %> mb-2"><%= group.label %></span>
+      <h2 class="fw-bold mb-1"><%= group.subject %>: Online Classes</h2>
+      <p class="text-muted small mb-0">
+        <%= group.classLevel %> &nbsp;|&nbsp; Tutor: <%= group.tutorName %> &nbsp;|&nbsp;
+        <%= group.studentCount %> student<%= group.studentCount === 1 ? '' : 's' %>
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <!-- The live class: start, join, open or end -->
+      <div class="col-lg-4">
+        <% if (live) { %>
+          <div class="otms-card p-4 mb-3 border border-danger">
+            <span class="badge rounded-pill bg-danger mb-2"><i class="bi bi-broadcast me-1"></i>LIVE NOW</span>
+            <h5 class="fw-bold mb-1"><%= live.title %></h5>
+            <p class="small text-muted mb-3">Started <%= fmt(live.createdAt) %></p>
+            <div class="d-grid gap-2">
+              <% if (group.isTutor) { %>
+                <a href="/classes/live/<%= live.id %>/room" class="btn btn-danger rounded-pill">
+                  <i class="bi bi-camera-video me-1"></i>Open Live Class
+                </a>
+                <form action="/classes/live/<%= live.id %>/end" method="POST" class="d-grid"
+                  data-confirm="End the class for everyone? The video room will close.">
+                  <button type="submit" class="btn btn-outline-danger rounded-pill">End Class</button>
+                </form>
+              <% } else { %>
+                <form action="/classes/live/<%= live.id %>/join" method="POST" class="d-grid">
+                  <button type="submit" class="btn btn-danger rounded-pill">
+                    <i class="bi bi-camera-video me-1"></i>Join Class
+                  </button>
+                </form>
+                <div class="small text-muted text-center">Your attendance is recorded when you join.</div>
+              <% } %>
+            </div>
+          </div>
+        <% } else if (group.isTutor && group.isOpen) { %>
+          <div class="otms-card p-4 mb-3">
+            <h5 class="fw-bold mb-3">Start an Online Class</h5>
+            <form action="/classes/live/<%= group.type %>/<%= group.id %>/start" method="POST" class="d-grid gap-2">
+              <label for="title" class="form-label small text-muted mb-0">Class title (optional)</label>
+              <input type="text" id="title" name="title" maxlength="120" class="form-control"
+                placeholder="<%= group.subject %> class" />
+              <button type="submit" class="btn btn-primary rounded-pill">
+                <i class="bi bi-camera-video me-1"></i>Start Online Class
+              </button>
+            </form>
+          </div>
+        <% } else { %>
+          <div class="otms-card p-4 mb-3 text-center">
+            <i class="bi bi-camera-video-off fs-2 text-muted d-block mb-2"></i>
+            <p class="small text-muted mb-0">
+              <%= group.isOpen ? 'No class is live right now. When your tutor starts one, a Join button appears here.' : 'This tuition has ended.' %>
+            </p>
+          </div>
+        <% } %>
+
+        <div class="stat-card mb-3">
+          <div class="text-muted small"><%= group.isTutor ? 'Attendance rate' : 'My attendance' %></div>
+          <div class="fs-1 fw-bold text-primary"><%= rateText(group.rate) %></div>
+          <div class="small text-muted"><%= group.classesHeld %> class<%= group.classesHeld === 1 ? '' : 'es' %> held</div>
+        </div>
+        <a href="<%= group.backUrl %>" class="btn btn-light border rounded-pill w-100">
+          Back to <%= group.type === 'batch' ? 'the Batch' : 'Active Tuitions' %>
+        </a>
+      </div>
+
+      <div class="col-lg-8">
+        <!-- Attendance rate of each student (a student sees only their own row) -->
+        <div class="otms-card p-4 mb-4">
+          <h5 class="fw-bold mb-3"><%= group.isTutor ? 'Attendance by Student' : 'My Attendance' %></h5>
+          <% if (group.students.length === 0) { %>
+            <p class="small text-muted mb-0">No students yet.</p>
+          <% } else { %>
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr class="small text-muted"><th>Student</th><th>Attended</th><th style="width: 40%">Rate</th></tr>
+                </thead>
+                <tbody>
+                  <% group.students.forEach((s) => { %>
+                    <tr>
+                      <td><%= s.name %></td>
+                      <td><%= s.attended %> of <%= s.held %></td>
+                      <td>
+                        <% if (s.rate === null) { %>
+                          <span class="small text-muted">No classes since joining</span>
+                        <% } else { %>
+                          <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 8px;">
+                              <div class="progress-bar <%= s.rate >= 75 ? 'bg-success' : s.rate >= 50 ? 'bg-warning' : 'bg-danger' %>"
+                                style="width: <%= s.rate %>%"></div>
+                            </div>
+                            <span class="small fw-semibold"><%= s.rate %>%</span>
+                          </div>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Every class, newest first -->
+        <div class="otms-card p-4">
+          <h5 class="fw-bold mb-3">Class History (<%= group.classes.length %>)</h5>
+          <% if (group.classes.length === 0) { %>
+            <p class="small text-muted mb-0">No classes yet.</p>
+          <% } else { %>
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr class="small text-muted">
+                    <th>Started</th><th>Class</th><th><%= group.isTutor ? 'Present' : 'Me' %></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% group.classes.forEach((c) => { %>
+                    <tr>
+                      <td class="small text-nowrap"><%= fmt(c.startedAt) %></td>
+                      <td>
+                        <%= c.title %>
+                        <% if (c.status === 'live') { %><span class="badge bg-danger ms-1">LIVE</span><% } %>
+                      </td>
+                      <td class="small">
+                        <% if (group.isTutor) { %>
+                          <strong><%= c.present.length %> of <%= c.present.length + c.absent.length %></strong>
+                          <% if (c.present.length) { %><div class="text-success"><%= c.present.join(', ') %></div><% } %>
+                          <% if (c.absent.length) { %><div class="text-muted">Absent: <%= c.absent.join(', ') %></div><% } %>
+                        <% } else if (c.iAttended) { %>
+                          <span class="badge rounded-pill badge-soft-success">Present</span>
+                        <% } else if (!c.countsForMe) { %>
+                          <span class="text-muted">Before you joined</span>
+                        <% } else if (c.status === 'live') { %>
+                          <span class="text-muted">Not joined yet</span>
+                        <% } else { %>
+                          <span class="badge rounded-pill badge-soft-danger">Absent</span>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

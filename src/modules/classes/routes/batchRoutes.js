@@ -2,17 +2,9 @@ const express = require('express');
 const router = express.Router();
 const batchController = require('../controllers/batchController');
 const { ensureAuthenticated, requireRole } = require('../../../middlewares/authMiddleware');
-const { GroupBatch } = require('../../../models');
-// Member 3 (Feature 9.3): stop joins between users who have blocked each other
-const { preventIfBlocked } = require('../../trust/middlewares/blockGuard');
 
 // Member 3 (Feature 10.3): unverified users can browse but must verify before acting
 const requireVerified = require('../../trust/middlewares/requireVerified');
-
-const blockedFromBatch = preventIfBlocked(async (req) => {
-  const batch = await GroupBatch.findByPk(req.params.id, { attributes: ['tutorId'] });
-  return batch ? batch.tutorId : null;
-}, '/classes/batches');
 
 const tutorOnly = [ensureAuthenticated, requireRole('tutor')];
 const studentOnly = [ensureAuthenticated, requireRole('student')];
@@ -31,8 +23,9 @@ router.put('/:id', ...tutorOnly, requireVerified, batchController.updateBatch);
 router.post('/:id/delete', ...tutorOnly, batchController.deleteBatch);
 router.delete('/:id', ...tutorOnly, batchController.deleteBatch);
 
-// Student: join the batch, or its waitlist when full (Features 13.1, 13.2)
-router.post('/:id/join', ...studentOnly, requireVerified, blockedFromBatch, batchController.joinBatch);
+// Student: join the batch, or its waitlist when full (Features 13.1, 13.2).
+// stopIfBlocked: a student and a tutor who have blocked each other cannot join (Member 3, 9.3).
+router.post('/:id/join', ...studentOnly, requireVerified, batchController.stopIfBlocked, batchController.joinBatch);
 
 // Student leaves / tutor removes a student (Features 13.1, 13.2)
 router.post('/:id/members/:studentId/remove', ...studentOrTutor, batchController.removeMember);
