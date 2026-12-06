@@ -3,9 +3,8 @@ const router = express.Router();
 const messageController = require('../controllers/messageController');
 const { ensureAuthenticated, requireRole } = require('../../../middlewares/authMiddleware');
 
-// Feature 10.3 (Module 2) will add a "verify your account first" check to the
-// sending routes below. Kept as a no-op until then, matching Member 1's placeholder.
-const requireVerified = (req, res, next) => next();
+// Feature 10.3: sending a message needs a verified account (reading does not)
+const requireVerified = require('../middlewares/requireVerified');
 
 const members = [ensureAuthenticated, requireRole('student', 'tutor')];
 

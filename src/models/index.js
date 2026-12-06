@@ -9,6 +9,8 @@ const TrialBooking = require('../modules/discovery/models/TrialBooking');
 const Conversation = require('../modules/trust/models/Conversation');
 const Message = require('../modules/trust/models/Message');
 const Block = require('../modules/trust/models/Block');
+const VerificationRequest = require('../modules/trust/models/VerificationRequest');
+const VerificationDocument = require('../modules/trust/models/VerificationDocument');
 const GroupBatch = require('../modules/classes/models/GroupBatch');
 const BatchMember = require('../modules/classes/models/BatchMember');
 const BatchWaitlist = require('../modules/classes/models/BatchWaitlist');
@@ -133,6 +135,16 @@ User.hasMany(Block, { foreignKey: 'blockerId', as: 'blocksMade' });
 Block.belongsTo(User, { foreignKey: 'blockerId', as: 'blocker' });
 Block.belongsTo(User, { foreignKey: 'blockedId', as: 'blocked' });
 
+// Member 3 Module 2: Account Verification & Access Control
+User.hasMany(VerificationRequest, { foreignKey: 'userId', as: 'verificationRequests' });
+VerificationRequest.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+VerificationRequest.hasMany(VerificationDocument, {
+  foreignKey: 'requestId',
+  as: 'documents',
+  onDelete: 'CASCADE',
+});
+VerificationDocument.belongsTo(VerificationRequest, { foreignKey: 'requestId', as: 'request' });
+
 // Member 4 Module 1: Group Batch with Waitlist
 User.hasMany(GroupBatch, { foreignKey: 'tutorId', as: 'groupBatches' });
 GroupBatch.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
@@ -157,6 +169,8 @@ module.exports = {
   Conversation,
   Message,
   Block,
+  VerificationRequest,
+  VerificationDocument,
   GroupBatch,
   BatchMember,
   BatchWaitlist,

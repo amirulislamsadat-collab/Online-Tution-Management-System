@@ -6,9 +6,8 @@ const { GroupBatch } = require('../../../models');
 // Member 3 (Feature 9.3): stop joins between users who have blocked each other
 const { preventIfBlocked } = require('../../trust/middlewares/blockGuard');
 
-// Placeholder for Member 3's Account Verification (Feature 10.3): once it exists,
-// replace this no-op with its "ask the user to verify first" middleware.
-const requireVerified = (req, res, next) => next();
+// Member 3 (Feature 10.3): unverified users can browse but must verify before acting
+const requireVerified = require('../../trust/middlewares/requireVerified');
 
 const blockedFromBatch = preventIfBlocked(async (req) => {
   const batch = await GroupBatch.findByPk(req.params.id, { attributes: ['tutorId'] });
@@ -24,11 +23,11 @@ router.get('/', batchController.browseBatches);
 router.get('/mine', ...studentOrTutor, batchController.listMyBatches);
 
 // Tutor: create, edit, delete a batch (Feature 13.1)
-router.get('/new', ...tutorOnly, batchController.showCreateForm);
+router.get('/new', ...tutorOnly, requireVerified, batchController.showCreateForm);
 router.post('/', ...tutorOnly, requireVerified, batchController.createBatch);
 router.get('/:id/edit', ...tutorOnly, batchController.showEditForm);
-router.post('/:id/edit', ...tutorOnly, batchController.updateBatch);
-router.put('/:id', ...tutorOnly, batchController.updateBatch);
+router.post('/:id/edit', ...tutorOnly, requireVerified, batchController.updateBatch);
+router.put('/:id', ...tutorOnly, requireVerified, batchController.updateBatch);
 router.post('/:id/delete', ...tutorOnly, batchController.deleteBatch);
 router.delete('/:id', ...tutorOnly, batchController.deleteBatch);
 

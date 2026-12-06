@@ -241,3 +241,35 @@ main {
 .chat-composer textarea {
   resize: none;
 }
+
+/* Member 3 (Feature 10): account verification */
+.verify-status {
+  border-left: 5px solid var(--otms-border);
+}
+
+.verify-status-success {
+  border-left-color: var(--otms-accent);
+}
+
+.verify-status-pending {
+  border-left-color: #f59e0b;
+}
+
+.verify-status-danger {
+  border-left-color: #ef4444;
+}
+
+.verify-status-info {
+  border-left-color: var(--otms-primary);
+}
+
+.verify-banner {
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 16px;
+}
+
+.verify-banner.verify-banner-danger {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.06);
+}
