@@ -14,7 +14,7 @@ const fileTypeOf = (mimetype) => (mimetype === 'image/png' ? 'PNG' : 'JPG');
  * @param {{buffer: Buffer, originalname: string, mimetype: string}} file - multer file (memory storage)
  * @returns {Promise<{ok: true, text: string} | {ok: false, error: string}>}
  */
-const readText = async (file) => {
+const readText = async (file) => {   //key check, timeout (30 seconds), build a FormData, POST with fetch.The key goes in a header named apikey, not in the body.
   if (!isConfigured()) {
     return { ok: false, error: 'OCR.space is not configured (OCR_SPACE_API_KEY).' };
   }
@@ -25,11 +25,11 @@ const readText = async (file) => {
   try {
     const form = new FormData();
     form.append('file', new Blob([file.buffer], { type: file.mimetype }), file.originalname || 'document.jpg');
-    form.append('filetype', fileTypeOf(file.mimetype));
-    form.append('language', process.env.OCR_SPACE_LANGUAGE || 'eng');
+    form.append('filetype', fileTypeOf(file.mimetype));  //JPG or PNG.
+    form.append('language', process.env.OCR_SPACE_LANGUAGE || 'eng');  //Options we send: language=eng (English), OCREngine=2
     form.append('OCREngine', process.env.OCR_SPACE_ENGINE || '2');
-    form.append('scale', 'true');
-    form.append('detectOrientation', 'true');
+    form.append('scale', 'true');  //scale=true (enlarge small text)
+    form.append('detectOrientation', 'true');  //fix a rotated photo
     form.append('isOverlayRequired', 'false');
 
     const response = await fetch(API_URL, {
@@ -43,12 +43,13 @@ const readText = async (file) => {
     if (!response.ok || !data) {
       return { ok: false, error: `OCR.space responded with HTTP ${response.status}` };
     }
-    if (data.IsErroredOnProcessing) {
+    if (data.IsErroredOnProcessing) {  //OCR.space reports failure inside the JSON, 
+                                      //not only in the HTTP status. So we also check IsErroredOnProcessing and return the error message.
       const message = Array.isArray(data.ErrorMessage) ? data.ErrorMessage.join(' ') : data.ErrorMessage;
       return { ok: false, error: `OCR.space error: ${message || 'could not process the image'}` };
     }
 
-    const text = (data.ParsedResults || [])
+    const text = (data.ParsedResults || [])  //We join the text of every parsed result (ParsedText) into one string and return 
       .map((r) => r.ParsedText || '')
       .join('\n')
       .trim();
