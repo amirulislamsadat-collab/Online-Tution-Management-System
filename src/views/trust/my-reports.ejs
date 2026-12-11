@@ -1,0 +1,49 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+<link rel="stylesheet" href="/css/trust.css" />
+
+<%
+  const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const typeIcon = { review: 'bi-chat-square-quote', tutor: 'bi-person-badge', message: 'bi-chat-dots' };
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container" style="max-width: 860px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Reports I Sent</h2>
+        <p class="text-muted small mb-0">Reviews, tutor listings and messages you have reported. Each item can be reported once.</p>
+      </div>
+      <a href="/reports/about-me" class="btn btn-outline-secondary rounded-pill px-3">
+        <i class="bi bi-shield-exclamation me-1"></i>Reports About My Content
+      </a>
+    </div>
+
+    <div class="otms-card p-0 overflow-hidden">
+      <% if (reports.length === 0) { %>
+        <div class="text-center py-5 px-3">
+          <i class="bi bi-flag fs-1 text-muted d-block mb-2"></i>
+          <h5 class="fw-bold">You haven't reported anything</h5>
+          <p class="text-muted small mb-0">Use the <strong>Report</strong> link on a review, a tutor listing or a message if something is wrong.</p>
+        </div>
+      <% } else { %>
+        <div class="list-group list-group-flush">
+          <% reports.forEach((r) => { %>
+            <div class="list-group-item py-3 px-3 px-md-4 d-flex gap-3 align-items-start">
+              <i class="bi <%= typeIcon[r.targetType] %> fs-4 text-muted"></i>
+              <div class="flex-grow-1">
+                <div class="fw-semibold"><%= r.typeLabel %> #<%= r.targetId %></div>
+                <div class="small"><span class="badge rounded-pill badge-soft-danger"><%= r.reasonLabel %></span></div>
+                <% if (r.details) { %><div class="small text-muted mt-1"><%= r.details %></div><% } %>
+              </div>
+              <div class="small text-muted text-nowrap"><%= fmtDate(r.createdAt) %></div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

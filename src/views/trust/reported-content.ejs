@@ -1,0 +1,92 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+<link rel="stylesheet" href="/css/trust.css" />
+
+<%
+  const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const typeIcon = { review: 'bi-chat-square-quote', tutor: 'bi-person-badge', message: 'bi-chat-dots' };
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container" style="max-width: 900px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Reports About My Content</h2>
+        <p class="text-muted small mb-0">
+          When <%= threshold %> different users report one of your reviews or your tutor listing, it is hidden automatically.
+          A private message is seen by only one person, so for messages the reports on all your messages are counted together.
+          Here you can see each reported item, whether it is hidden, and the reasons given. Reporters stay anonymous.
+        </p>
+      </div>
+      <a href="/reports/mine" class="btn btn-outline-secondary rounded-pill px-3">
+        <i class="bi bi-flag me-1"></i>Reports I Sent
+      </a>
+    </div>
+
+    <% if (items.length === 0) { %>
+      <div class="otms-card text-center py-5 px-3">
+        <i class="bi bi-shield-check fs-1 text-success d-block mb-2"></i>
+        <h5 class="fw-bold">Nothing of yours has been reported</h5>
+        <p class="text-muted small mb-0">Keep it up! Reports about your reviews, messages or listing would appear here.</p>
+      </div>
+    <% } else { %>
+      <% if (hiddenCount > 0) { %>
+        <div class="alert alert-danger border-0 rounded-3 small">
+          <i class="bi bi-eye-slash me-1"></i>
+          <strong><%= hiddenCount %></strong> of your item<%= hiddenCount === 1 ? ' is' : 's are' %> hidden from other users.
+        </div>
+      <% } %>
+
+      <div class="d-grid gap-3">
+        <% items.forEach((item) => { %>
+          <div class="otms-card p-4 report-status <%= item.hidden ? 'is-hidden' : 'is-visible' %>">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+              <div class="d-flex gap-2 align-items-start">
+                <i class="bi <%= typeIcon[item.targetType] %> fs-4 text-muted"></i>
+                <div>
+                  <div class="fw-bold"><%= item.title %></div>
+                  <% if (item.preview) { %><div class="small text-muted"><%= item.preview %></div><% } %>
+                </div>
+              </div>
+              <div class="text-end">
+                <% if (item.hidden) { %>
+                  <span class="badge rounded-pill badge-soft-danger px-3 py-2"><i class="bi bi-eye-slash me-1"></i>Hidden</span>
+                  <div class="small text-muted mt-1">since <%= fmtDate(item.hiddenAt) %></div>
+                <% } else { %>
+                  <span class="badge rounded-pill badge-soft-warning px-3 py-2"><i class="bi bi-eye me-1"></i>Visible</span>
+                  <div class="small text-muted mt-1">
+                    <%= Math.min(item.thresholdCount, threshold) %> of <%= threshold %> users<%= item.targetType === 'message' ? ' (all your messages)' : '' %>
+                  </div>
+                <% } %>
+              </div>
+            </div>
+
+            <div class="small fw-semibold text-muted mt-3 mb-1">
+              <%= item.reportCount %> report<%= item.reportCount === 1 ? '' : 's' %> &middot; reasons
+            </div>
+            <div class="border rounded-3 px-3">
+              <% item.reports.forEach((r) => { %>
+                <div class="report-reason py-2 d-flex justify-content-between gap-3 small">
+                  <div>
+                    <span class="fw-semibold"><%= r.reasonLabel %></span>
+                    <% if (r.details) { %><div class="text-muted"><%= r.details %></div><% } %>
+                  </div>
+                  <span class="text-muted text-nowrap"><%= fmtDate(r.createdAt) %></span>
+                </div>
+              <% }) %>
+            </div>
+
+            <% if (item.link) { %>
+              <a href="<%= item.link %>" class="btn btn-sm btn-outline-primary rounded-pill px-3 mt-3">
+                <i class="bi bi-box-arrow-up-right me-1"></i>Open
+              </a>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

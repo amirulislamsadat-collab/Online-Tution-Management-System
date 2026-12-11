@@ -16,6 +16,9 @@ const BatchMember = require('../modules/classes/models/BatchMember');
 const BatchWaitlist = require('../modules/classes/models/BatchWaitlist');
 const LiveClass = require('../modules/classes/models/LiveClass');
 const ClassAttendance = require('../modules/classes/models/ClassAttendance');
+const Review = require('../modules/trust/models/Review');
+const Report = require('../modules/trust/models/Report');
+const HiddenContent = require('../modules/trust/models/HiddenContent');
 
 // User <-> TuitionPost (Student creates posts)
 User.hasMany(TuitionPost, { foreignKey: 'studentId', as: 'tuitionPosts' });
@@ -170,6 +173,16 @@ LiveClass.hasMany(ClassAttendance, { foreignKey: 'liveClassId', as: 'attendance'
 ClassAttendance.belongsTo(LiveClass, { foreignKey: 'liveClassId', as: 'liveClass', onDelete: 'CASCADE' });
 ClassAttendance.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
 
+// Member 3 Module 3: Report & Auto-Hide (Feature 11), Rating, Review & Trust Score (Feature 12)
+User.hasMany(Review, { foreignKey: 'tutorId', as: 'reviewsReceived' });
+User.hasMany(Review, { foreignKey: 'studentId', as: 'reviewsWritten' });
+Review.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
+Review.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
+
+Report.belongsTo(User, { foreignKey: 'reporterId', as: 'reporter' });
+Report.belongsTo(User, { foreignKey: 'ownerId', as: 'owner' });
+HiddenContent.belongsTo(User, { foreignKey: 'ownerId', as: 'owner' });
+
 module.exports = {
   sequelize,
   User,
@@ -189,4 +202,7 @@ module.exports = {
   BatchWaitlist,
   LiveClass,
   ClassAttendance,
+  Review,
+  Report,
+  HiddenContent,
 };

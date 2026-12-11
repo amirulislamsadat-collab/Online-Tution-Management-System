@@ -29,10 +29,29 @@
             Tuition Board
           </a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link <%= currentPath === '/discovery/tutors' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/tutors">
+        <li class="nav-item dropdown">
+          <a
+            class="nav-link dropdown-toggle <%= currentPath === '/discovery/tutors' || currentPath.startsWith('/tutors') ? 'active fw-semibold text-primary' : '' %>"
+            href="#"
+            role="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+          >
             Find Tutors
           </a>
+          <ul class="dropdown-menu shadow-sm border-0">
+            <li>
+              <a class="dropdown-item <%= currentPath === '/discovery/tutors' ? 'active' : '' %>" href="/discovery/tutors">
+                <i class="bi bi-geo-alt me-2"></i>Nearby Map
+              </a>
+            </li>
+            <li>
+              <!-- Member 3 (Feature 12.2): tutor listings with trust scores -->
+              <a class="dropdown-item <%= currentPath.startsWith('/tutors') ? 'active' : '' %>" href="/tutors">
+                <i class="bi bi-shield-check me-2"></i>Tutors &amp; Trust Scores
+              </a>
+            </li>
+          </ul>
         </li>
         <li class="nav-item">
           <a class="nav-link <%= currentPath === '/discovery/trials' ? 'active fw-semibold text-primary' : '' %>" href="/discovery/trials">
@@ -70,6 +89,7 @@
                   { href: '/discovery/trials/my-bookings', label: 'My Trials', icon: 'bi-calendar-check' },
                   { href: '/classes/batches/mine', label: 'My Batches', icon: 'bi-collection' },
                   { href: '/classes/live', label: 'Live Classes', icon: 'bi-camera-video', prefix: true },
+                  { href: '/reviews', label: 'My Reviews', icon: 'bi-star', prefix: true },
                 ]
               : currentUser.role === 'tutor'
                 ? [
@@ -157,6 +177,24 @@
                 <li>
                   <a class="dropdown-item" href="/blocks">
                     <i class="bi bi-slash-circle me-2 text-secondary"></i>Blocked Users
+                  </a>
+                </li>
+                <%# Member 3 (Features 11 & 12): reports and the tutor's public listing %>
+                <% if (currentUser.role === 'tutor') { %>
+                  <li>
+                    <a class="dropdown-item" href="/tutors/<%= currentUser.id %>">
+                      <i class="bi bi-person-badge me-2 text-primary"></i>My Listing &amp; Trust Score
+                    </a>
+                  </li>
+                <% } %>
+                <li>
+                  <a class="dropdown-item" href="/reports/about-me">
+                    <i class="bi bi-shield-exclamation me-2 text-secondary"></i>Reports About Me
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" href="/reports/mine">
+                    <i class="bi bi-flag me-2 text-secondary"></i>Reports I Sent
                   </a>
                 </li>
               <% } %>

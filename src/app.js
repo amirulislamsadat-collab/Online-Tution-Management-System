@@ -18,6 +18,9 @@ const blockRoutes = require('./modules/trust/routes/blockRoutes');
 const unreadMessages = require('./modules/trust/middlewares/unreadMessages');
 const verificationRoutes = require('./modules/trust/routes/verificationRoutes');
 const verificationLocals = require('./modules/trust/middlewares/verificationLocals');
+const reportRoutes = require('./modules/trust/routes/reportRoutes');
+const reviewRoutes = require('./modules/trust/routes/reviewRoutes');
+const tutorListingRoutes = require('./modules/trust/routes/tutorListingRoutes');
 const batchRoutes = require('./modules/classes/routes/batchRoutes');
 const liveClassRoutes = require('./modules/classes/routes/liveClassRoutes');
 const tutorMapRoutes = require('./modules/discovery/routes/tutorMapRoutes');
@@ -117,6 +120,14 @@ app.use('/api/blocks', blockRoutes);
 // Member 3 Module 2: Account Verification & Access Control (Web + REST API)
 app.use('/verification', verificationRoutes);
 app.use('/api/verification', verificationRoutes);
+
+// Member 3 Module 3: Report & Auto-Hide (Feature 11) and Rating, Review & Trust Score (Feature 12)
+app.use('/reports', reportRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/reviews', reviewRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/tutors', tutorListingRoutes);
+app.use('/api/tutors', tutorListingRoutes);
 
 // Member 4 Module 1: Group Batch with Waitlist (Web + REST API)
 app.use('/classes/batches', batchRoutes);

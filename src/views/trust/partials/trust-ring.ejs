@@ -1,0 +1,12 @@
+<%#
+  Member 3 (Feature 12.2): circular trust score badge.
+  Usage: include('partials/trust-ring', { trust: trustObject, small: true })
+%>
+<div class="trust-ring trust-<%= trust.level.key %> <%= typeof small !== 'undefined' && small ? 'sm' : '' %>"
+     style="--pct: <%= trust.score %>;"
+     title="Trust score: <%= trust.score %> / 100 (<%= trust.level.label %>)">
+  <div class="trust-ring-inner">
+    <span class="score"><%= trust.score %></span>
+    <span class="out-of">/ 100</span>
+  </div>
+</div>

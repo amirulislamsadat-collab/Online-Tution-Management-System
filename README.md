@@ -53,6 +53,25 @@ Modular MVC web application built with **Node.js**, **Express.js**, **EJS**, **B
 - **Pages**: `/verification` (status, upload form, latest result).
 - **Database**: two new tables, `verification_requests` and `verification_documents`, are created automatically by `sequelize.sync()`. The existing `users.verificationStatus` column (`unverified` / `pending` / `verified`) is used, so no SQL is needed.
 
+### Member 3 — Module 3: Report & Auto-Hide (Feature 11) and Rating, Review & Trust Score (Feature 12)
+- **11.1 Report**: A student or tutor can report a **review**, a **tutor listing** or a **message** with a reason (spam, offensive, harassment, fake information, scam / money outside OTMS, or something else with a description). Each user can report the same item only **once** (controller check + unique `reporterId`/`targetType`/`targetId` index). Users cannot report their own content, and only the two people in a conversation can report its messages. Report links: **Report** under each review and **Report Listing** on a tutor's listing (`/tutors/:id`), and **Report** on the other person's messages in a chat. Reports are anonymous to the owner. `/reports/mine` lists the reports a user has sent.
+- **11.2 Auto-Hide**: An item is hidden automatically as soon as **three different users** have reported it (`HIDE_THRESHOLD` in `src/modules/trust/helpers/moderation.js`). A hidden review is removed from the tutor's listing and from the average rating; a hidden tutor listing disappears from `/tutors` and its page answers *"This listing is hidden"*; a hidden message is replaced by *"This message was hidden after reports from several users"* for the receiver. A private message can only be seen (and reported) by one other person, so one message can never get three reports: for messages, the reports on **all messages of the same sender** are counted together, and once three different users have reported that sender's messages, every reported message of the sender is hidden. The **owner** still sees their hidden items and why: `/reports/about-me` lists each reported item with its status (*Hidden* or *Visible, 2 of 3 users*) and every reason given; the student's `/reviews` page and the tutor's own listing show a hidden banner with the reasons; the sender sees *"Hidden after reports"* under the message in the chat. Deleting a review also deletes its reports.
+- **12.1 Rating & Review**: A student can rate a tutor from **1 to 5 stars** and write a review (3–1000 characters) after a **completed trial class** (the tutor marked the trial booking `completed`, Feature 1.2) or after **attending an online class** of a tuition with the tutor (Feature 14 attendance). One review per trial or per tuition (unique `sourceType`/`sourceId` index). The student can **edit** or **delete** their own review. `/reviews` shows *Waiting for your review* (trials and tuitions that can be reviewed) and the student's own reviews; the tutor's listing also shows a *Review* button to a student who can review that tutor.
+- **12.2 Trust Score**: Every tutor gets a trust score out of **100**, calculated from live data each time (`src/modules/trust/helpers/trustScore.js`):
+
+  | Part | Max | How it is earned |
+  |---|---|---|
+  | Verification status | 25 | 25 if the account is Verified (Feature 10) |
+  | Average rating | 30 | average stars ÷ 5 × 30 (hidden reviews do not count) |
+  | Completed trial classes | 15 | 3 points per completed trial class, up to 5 |
+  | Class attendance rate | 20 | attendance rate of the tutor's finished online classes × 20 (same rule as Feature 14.2) |
+  | Reports received | 10 | 10 − 2 per report received on the tutor's listing or messages, never below 0 |
+
+  The score, a level (*Highly trusted* ≥ 80, *Trusted* ≥ 60, *Building trust* ≥ 40, else *New / low trust*) and the full breakdown are shown on the tutor's listing; the tutor list shows each tutor's score and can be sorted by trust score, rating, review count or name.
+- **Pages**: `/tutors` (tutor list with trust scores, search and sort), `/tutors/:id` (tutor listing: profile, trust score breakdown, reviews, report and review buttons), `/reviews` (student: reviews to write and own reviews), `/reviews/new`, `/reviews/:id/edit`, `/reports/new?type=review|tutor|message&id=…`, `/reports/mine`, `/reports/about-me`. Links: **Find Tutors → Tutors & Trust Scores** in the navbar, **My Learning → My Reviews** for students, and **My Listing & Trust Score**, **Reports About Me**, **Reports I Sent** in the account menu; the chat header links to a tutor's listing.
+- **Database**: three new tables, `tutor_reviews`, `content_reports` and `hidden_content`, are created automatically by `sequelize.sync()`. No SQL is needed and no existing table is changed.
+- **Integration**: writing / editing a review and sending a report need a verified account (Feature 10.3). Reviews use Member 1's completed trial bookings (Feature 1) and Member 4's class attendance (Feature 14); the trust score also uses Member 4's attendance data and Member 3's verification status. Styles for these pages are in their own file, `public/css/trust.css`.
+
 ### Member 4 — Module 1: Group Batch with Waitlist (Feature 13)
 - **13.1 Group Batches**: Tutors can create, edit, and delete a group batch with `subject`, `classLevel`, `schedule`, `feePerStudent`, and `maxSeats` (1-50). Students can browse batches (search by subject), see how many seats are filled, and join a batch while it has a free seat. A student can leave a batch, and the tutor can remove a student. Only the batch's tutor can see the names of the enrolled students.
 - **13.2 Waitlist**: When a batch is full, a student joins its waitlist instead and sees their position (#1, #2, ...). When a seat becomes free (a student leaves, the tutor removes a student, or the tutor adds seats), the first student on the waitlist is moved into the batch automatically. The tutor sees the waitlist in order with the date each student joined.
@@ -89,7 +108,7 @@ otms/
         ├── common/               # Shared auth, profile, dashboard, admin
         ├── tuition/              # Member 2 (Module 1 implemented; Modules 2 & 3 go here)
         ├── discovery/            # Member 1 (Modules 1 & 2 implemented: Trial Class Booking, Nearby Tutor Map)
-        ├── trust/                # Member 3 (Modules 1 & 2 implemented: Messaging & Blocking, Account Verification)
+        ├── trust/                # Member 3 (Modules 1, 2 & 3 implemented: Messaging & Blocking, Account Verification, Report & Auto-Hide, Rating, Review & Trust Score)
         └── classes/              # Member 4 (Modules 1 & 2 implemented: Group Batch with Waitlist, Online Live Class & Attendance)
 ```
 
@@ -182,6 +201,26 @@ Needs a logged-in student or tutor session. The web page is `/verification`.
 | POST | `/api/verification` | Upload documents as `multipart/form-data`. Tutor: `certificate` and `studentId` files. Student: `documentType` (`student_id` or `guardian_nid`) and a `document` file. JPG/PNG, max 1 MB each. Returns `201` when verified, `422` with the reason when rejected, `400` for an invalid upload, `409` if already verified or still pending |
 
 Any action route listed under Feature 10.3 answers an unverified user with `403` and `{ "code": "VERIFICATION_REQUIRED" | "VERIFICATION_PENDING", "verifyUrl": "/verification" }`.
+
+## REST API Endpoints (Member 3 Module 3)
+Web pages use the same paths without `/api`.
+
+| Method | Endpoint | Who | Description |
+|---|---|---|---|
+| GET | `/api/tutors?q=&sort=trust\|rating\|reviews\|name` | Public | Tutor list (hidden listings left out) with each tutor's trust score and breakdown |
+| GET | `/api/tutors/:id` | Public | One tutor listing: public profile, trust score with breakdown, visible reviews |
+| GET | `/api/tutors/:id/trust-score` | Public | Trust score out of 100 with its breakdown (Feature 12.2) |
+| GET | `/api/tutors/:id/reviews` | Public | Visible reviews of a tutor and the average rating |
+| GET | `/api/reviews` | Student | `pending` (trials / tuitions that can be reviewed) and the student's own `reviews` with `hidden` and the report reasons |
+| POST | `/api/reviews` | Student (verified) | Write a review: `sourceType` (`trial` or `tuition`), `sourceId`, `rating` (1–5), `comment`. `409` if this trial / tuition is already reviewed |
+| PUT | `/api/reviews/:id` | Student (verified) | Edit your review: `rating`, `comment` (web form: `POST /reviews/:id/edit`) |
+| DELETE | `/api/reviews/:id` | Student | Delete your review (web form: `POST /reviews/:id/delete`) |
+| GET | `/api/reports/new?type=&id=` | Student / Tutor | Check that an item can be reported; returns the item and the list of reasons |
+| POST | `/api/reports` | Student / Tutor (verified) | Report an item: `targetType` (`review`, `tutor`, `message`), `targetId`, `reason` (`spam`, `inappropriate`, `harassment`, `fake`, `scam`, `other`), `details` (needed for `other`). Returns `reportCount` and `hidden`. `409` if you already reported it |
+| GET | `/api/reports/mine` | Student / Tutor | Reports you have sent |
+| GET | `/api/reports/about-me` | Student / Tutor | Your reported items with `hidden`, `hiddenAt`, the number of reports and every reason (Feature 11.2) |
+
+Messages returned by `/api/messages/...` now also include `hidden` and `reportedByMe`.
 
 ## REST API Endpoints (Member 4 Module 1)
 All routes are also available as web pages under `/classes/batches`. Send `Accept: application/json` (or use the `/api/` prefix) to get JSON. Role-protected routes need a logged-in session.

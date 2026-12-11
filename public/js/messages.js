@@ -43,7 +43,7 @@
     }
 
     const row = document.createElement('div');
-    row.className = `chat-row ${m.mine ? 'mine' : 'theirs'}`;
+    row.className = `chat-row ${m.mine ? 'mine' : 'theirs'}${m.hidden ? ' is-hidden' : ''}`;
     row.dataset.id = m.id;
     const bubble = document.createElement('div');
     bubble.className = 'chat-bubble';
@@ -54,6 +54,22 @@
     meta.className = 'chat-meta';
     meta.textContent = fmtTime(m.createdAt) + (m.mine ? ` • ${m.readAt ? 'Seen' : 'Sent'}` : '');
     bubble.append(text, meta);
+    // Feature 11: report link on the other person's messages; the sender sees when a message is hidden.
+    if (m.mine && m.hidden) {
+      const flag = document.createElement('a');
+      flag.className = 'chat-flag chat-flag-hidden';
+      flag.href = '/reports/about-me';
+      flag.textContent = 'Hidden after reports · see reasons';
+      bubble.appendChild(flag);
+    } else if (!m.mine && !m.hidden) {
+      const flag = document.createElement(m.reportedByMe ? 'span' : 'a');
+      flag.className = m.reportedByMe ? 'chat-flag' : 'chat-flag chat-report-link';
+      flag.textContent = m.reportedByMe ? 'Reported' : 'Report';
+      if (!m.reportedByMe) {
+        flag.href = `/reports/new?type=message&id=${m.id}&returnTo=${encodeURIComponent(`/messages/${m.conversationId}`)}`;
+      }
+      bubble.appendChild(flag);
+    }
     row.appendChild(bubble);
     box.insertBefore(row, bottom);
     lastId = Math.max(lastId, m.id);

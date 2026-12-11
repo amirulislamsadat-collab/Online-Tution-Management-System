@@ -1,0 +1,244 @@
+/* ---------- Member 3 Module 3: Report & Auto-Hide (11), Rating, Review & Trust Score (12) ----------
+   Kept in its own file so it never conflicts with other members' changes to style.css. */
+
+/* Chat: report link and hidden messages (Feature 11) */
+.chat-flag {
+  display: block;
+  font-size: 0.7rem;
+  margin-top: 2px;
+  color: var(--otms-muted);
+  text-decoration: none;
+}
+
+.chat-row.mine .chat-flag {
+  text-align: right;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.chat-report-link {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.chat-row:hover .chat-report-link,
+.chat-report-link:focus {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .chat-report-link {
+    opacity: 1;
+  }
+}
+
+.chat-row.theirs.is-hidden .chat-bubble {
+  background: transparent;
+  border-style: dashed;
+  color: var(--otms-muted);
+  font-style: italic;
+}
+
+.chat-row.mine.is-hidden .chat-bubble {
+  background: #94a3b8;
+  border-color: #94a3b8;
+}
+
+.chat-flag-hidden {
+  font-weight: 600;
+}
+
+/* Stars (Feature 12.1) */
+.stars {
+  color: #f59e0b;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.stars .bi-star {
+  color: #cbd5e1;
+}
+
+.star-input {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  gap: 4px;
+}
+
+.star-input input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.star-input label {
+  font-size: 2rem;
+  line-height: 1;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: color 0.1s ease, transform 0.1s ease;
+}
+
+.star-input label:hover,
+.star-input label:hover ~ label,
+.star-input input:checked ~ label {
+  color: #f59e0b;
+}
+
+.star-input label:hover {
+  transform: scale(1.1);
+}
+
+.star-input input:focus-visible + label {
+  outline: 2px solid var(--otms-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.rating-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--otms-border);
+  overflow: hidden;
+}
+
+.rating-bar > span {
+  display: block;
+  height: 100%;
+  background: #f59e0b;
+}
+
+/* Trust score (Feature 12.2) */
+.trust-ring {
+  --size: 112px;
+  --pct: 0;
+  --ring: var(--otms-primary);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: conic-gradient(var(--ring) calc(var(--pct) * 1%), var(--otms-border) 0);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trust-ring-inner {
+  width: calc(var(--size) - 18px);
+  height: calc(var(--size) - 18px);
+  border-radius: 50%;
+  background: var(--otms-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.trust-ring-inner .score {
+  font-size: 1.9rem;
+  font-weight: 800;
+}
+
+.trust-ring-inner .out-of {
+  font-size: 0.75rem;
+  color: var(--otms-muted);
+  margin-top: 2px;
+}
+
+.trust-ring.sm {
+  --size: 60px;
+}
+
+.trust-ring.sm .trust-ring-inner {
+  width: calc(var(--size) - 10px);
+  height: calc(var(--size) - 10px);
+}
+
+.trust-ring.sm .score {
+  font-size: 1.05rem;
+}
+
+.trust-ring.sm .out-of {
+  font-size: 0.6rem;
+}
+
+.trust-high {
+  --ring: #10b981;
+}
+
+.trust-good {
+  --ring: #2563eb;
+}
+
+.trust-fair {
+  --ring: #f59e0b;
+}
+
+.trust-low {
+  --ring: #ef4444;
+}
+
+.trust-part + .trust-part {
+  border-top: 1px dashed var(--otms-border);
+}
+
+.trust-part .progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--otms-border);
+}
+
+.trust-part .progress-bar {
+  border-radius: 999px;
+}
+
+/* Reports (Feature 11) */
+.report-status {
+  border-left: 5px solid var(--otms-border);
+}
+
+.report-status.is-hidden {
+  border-left-color: #ef4444;
+}
+
+.report-status.is-visible {
+  border-left-color: #f59e0b;
+}
+
+.report-reason + .report-reason {
+  border-top: 1px dashed var(--otms-border);
+}
+
+.reason-option {
+  border: 1px solid var(--otms-border);
+  border-radius: 12px;
+  padding: 0.65rem 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.reason-option:hover {
+  border-color: #cbd5e1;
+}
+
+.reason-option:has(input:checked) {
+  border-color: var(--otms-primary);
+  background: rgba(37, 99, 235, 0.05);
+}
+
+.quote-box {
+  background: var(--otms-bg);
+  border: 1px solid var(--otms-border);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.review-item + .review-item {
+  border-top: 1px solid var(--otms-border);
+}
+
+.review-item:target {
+  background: rgba(37, 99, 235, 0.05);
+}
