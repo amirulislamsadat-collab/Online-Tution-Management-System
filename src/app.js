@@ -24,6 +24,7 @@ const tutorListingRoutes = require('./modules/trust/routes/tutorListingRoutes');
 const batchRoutes = require('./modules/classes/routes/batchRoutes');
 const liveClassRoutes = require('./modules/classes/routes/liveClassRoutes');
 const tutorMapRoutes = require('./modules/discovery/routes/tutorMapRoutes');
+const matchRoutes = require('./modules/discovery/routes/matchRoutes');
 
 const app = express();
 
@@ -110,6 +111,10 @@ app.use('/api/discovery/trials', trialRoutes);
 // Member 1 Module 2: Nearby Tutor Map (Web + REST API)
 app.use('/discovery/tutors', tutorMapRoutes);
 app.use('/api/discovery/tutors', tutorMapRoutes);
+
+// Member 1 Module 3: Tutor Match Score (Web + REST API)
+app.use('/discovery/match', matchRoutes);
+app.use('/api/discovery/match', matchRoutes);
 
 // Member 3 Module 1: Private Messaging & Blocking (Web + REST API)
 app.use('/messages', messageRoutes);

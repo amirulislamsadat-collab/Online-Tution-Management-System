@@ -1,0 +1,122 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const barColor = (percent) => (percent >= 75 ? 'bg-success' : percent >= 40 ? 'bg-warning' : 'bg-danger');
+  const labelBadge = (score) => (score >= 80 ? 'badge-soft-success' : score >= 60 ? 'badge-soft-primary' : score >= 40 ? 'badge-soft-warning' : 'badge-soft-secondary');
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-3">
+      <a href="/tuitions/posts/<%= post.id %>" class="text-decoration-none small fw-semibold">
+        <i class="bi bi-arrow-left me-1"></i>Back to my post
+      </a>
+    </div>
+
+    <div class="mb-4">
+      <h2 class="fw-bold mb-1">Suggested Tutors</h2>
+      <p class="text-muted mb-0">
+        Best matches for <strong><%= post.subject %></strong> (<%= post.classLevel %>,
+        <span class="text-capitalize"><%= post.mode %></span>,
+        &#2547;<%= Number(post.offeredMonthlyFee).toLocaleString() %>/mo), ranked by match score.
+      </p>
+    </div>
+
+    <% if (post.status !== 'open') { %>
+      <div class="alert alert-secondary border-0 rounded-3">This post is closed, so tutors can no longer apply to it.</div>
+    <% } %>
+
+    <% if (post.mode !== 'online' && !studentLocationSet) { %>
+      <div class="alert alert-warning border-0 rounded-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <span><i class="bi bi-geo-alt me-1"></i>Your location is not set, so distance can only be estimated. Set it on the map for more accurate matches.</span>
+        <a href="/discovery/tutors" class="btn btn-sm btn-warning rounded-pill px-3">Set my location</a>
+      </div>
+    <% } %>
+
+    <details class="otms-card p-3 mb-4">
+      <summary class="fw-semibold">How is the match score calculated?</summary>
+      <div class="small text-muted mt-3">
+        <p class="mb-2">Each tutor who teaches your subject gets a score out of 100:</p>
+        <ul class="mb-0">
+          <li><strong>Subject match (<%= weights.subject %>):</strong> full points if the tutor lists exactly your subject, fewer if it only partly matches.</li>
+          <li><strong>Distance (<%= weights.distance %>):</strong> full points when close to you, falling to zero at <%= maxDistanceKm %> km. Not counted for online posts.</li>
+          <li><strong>Fee difference (<%= weights.fee %>):</strong> full points when the tutor's usual fee is at or below your offer, falling to zero when it is double. A tutor's usual fee comes from their past tuitions, or the fees they quoted when applying.</li>
+          <li><strong>Verification (<%= weights.verification %>):</strong> full points for a verified account, a few while verification is pending, none if unverified.</li>
+        </ul>
+      </div>
+    </details>
+
+    <% if (tutors.length === 0) { %>
+      <div class="otms-card text-center py-5 px-3">
+        <i class="bi bi-person-x fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No matching tutors yet</h5>
+        <p class="text-muted small mb-3">No tutor lists &ldquo;<%= post.subject %>&rdquo; among their subjects. Tutors can still find and apply to your post on the Tuition Board.</p>
+        <a href="/tutors" class="btn btn-outline-primary rounded-pill px-4">Browse all tutors</a>
+      </div>
+    <% } else { %>
+      <p class="small text-muted mb-3">
+        Showing the top <%= count %> of <%= totalMatching %> tutor<%= totalMatching === 1 ? '' : 's' %> who teach this subject.
+      </p>
+
+      <div class="d-flex flex-column gap-3">
+        <% tutors.forEach((t) => { %>
+          <div class="otms-card p-3 p-md-4">
+            <div class="row g-3">
+              <div class="col-md-5">
+                <div class="d-flex align-items-start gap-3">
+                  <div class="fs-3 fw-bold text-muted" style="min-width: 2.2rem;">#<%= t.rank %></div>
+                  <div>
+                    <a href="/tutors/<%= t.id %>" class="fw-bold fs-5 text-decoration-none"><%= t.name %></a>
+                    <div class="mt-1">
+                      <% if (t.verificationStatus === 'verified') { %>
+                        <span class="badge rounded-pill badge-soft-success"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+                      <% } %>
+                      <% if (t.applied) { %>
+                        <span class="badge rounded-pill badge-soft-primary">Already applied</span>
+                      <% } %>
+                    </div>
+                    <% if (t.qualification) { %><div class="small text-muted mt-1"><%= t.qualification %></div><% } %>
+                    <% if (t.area) { %><div class="small text-muted"><i class="bi bi-geo-alt me-1"></i><%= t.area %></div><% } %>
+                    <div class="small mt-1"><%= t.subjects %></div>
+                    <div class="mt-3 d-flex flex-wrap gap-2">
+                      <a href="/tutors/<%= t.id %>" class="btn btn-sm btn-outline-primary rounded-pill px-3">View profile</a>
+                      <a href="/messages/with/<%= t.id %>" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                        <i class="bi bi-chat-dots me-1"></i>Message
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-7">
+                <div class="d-flex align-items-baseline justify-content-between mb-2">
+                  <div>
+                    <span class="display-6 fw-bold"><%= t.matchScore %></span><span class="text-muted">/100</span>
+                  </div>
+                  <span class="badge rounded-pill <%= labelBadge(t.matchScore) %> px-3 py-2"><%= t.matchLabel %></span>
+                </div>
+
+                <% t.breakdown.forEach((b) => { %>
+                  <div class="mb-2">
+                    <div class="d-flex justify-content-between small">
+                      <span class="fw-semibold"><%= b.label %></span>
+                      <span><%= b.points %>/<%= b.max %></span>
+                    </div>
+                    <div class="progress" style="height: 6px;" role="progressbar" aria-label="<%= b.label %>" aria-valuenow="<%= b.percent %>" aria-valuemin="0" aria-valuemax="100">
+                      <div class="progress-bar <%= barColor(b.percent) %>" style="width: <%= b.percent %>%;"></div>
+                    </div>
+                    <div class="small text-muted"><%= b.note %></div>
+                  </div>
+                <% }) %>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
