@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { sequelize, User, TrialSlot, TrialBooking } = require('../../../models');
+const { nowInBangladesh, isInPast } = require('../helpers/scheduleRules');
 
 const BASE = '/discovery/trials';
 const MODES = ['online', 'home'];
@@ -13,23 +14,14 @@ const wantsJson = (req) =>
   req.originalUrl.startsWith('/api/') ||
   req.headers.accept?.includes('application/json');
 
-const pad = (n) => String(n).padStart(2, '0');
-
-// Local (server) date as YYYY-MM-DD
-const todayStr = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+// Today's date (YYYY-MM-DD) in Bangladesh time, not the server's clock (Vercel runs on UTC).
+const todayStr = () => nowInBangladesh().date;
 
 // "HH:MM[:SS]" -> "HH:MM"
 const hhmm = (t) => String(t).slice(0, 5);
 
 // True when the slot's start moment is already behind us.
-const isPast = (date, startTime) => {
-  const [y, m, d] = String(date).split('-').map(Number);
-  const [hh, mm] = hhmm(startTime).split(':').map(Number);
-  return new Date(y, m - 1, d, hh, mm) <= new Date();
-};
+const isPast = (date, startTime) => isInPast(date, startTime);
 
 const isValidDate = (s) => {
   if (!DATE_RE.test(s)) return false;

@@ -1,0 +1,187 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const isTutor = role === 'tutor';
+  const fmtDate = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const groupLabel = (c) => (c.type === 'batch' ? 'Batch' : 'Tuition') + ': ' + c.subject + ' (' + c.classLevel + ')';
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <h2 class="fw-bold mb-1">Class Schedule</h2>
+      <p class="text-muted small mb-0">
+        <% if (isTutor) { %>
+          Schedule classes for your batches and tuitions. A class cannot overlap another class or a trial slot of yours.
+        <% } else { %>
+          Your upcoming classes. Online classes can be joined once your tutor opens the class room.
+        <% } %>
+      </p>
+    </div>
+
+    <% if (isTutor) { %>
+      <div class="otms-card p-3 p-md-4 mb-4">
+        <h5 class="fw-bold mb-3">Schedule a class</h5>
+        <% if (groups.length === 0) { %>
+          <p class="text-muted small mb-0">
+            You have no batch or active tuition yet.
+            <a href="/classes/batches/new">Create a group batch</a> or accept a tuition application first.
+          </p>
+        <% } else { %>
+          <form action="/discovery/schedule" method="POST" class="row g-3">
+            <div class="col-md-6">
+              <label for="group" class="form-label fw-semibold small">Batch or tuition *</label>
+              <select class="form-select" id="group" name="group" required>
+                <% groups.forEach((g) => { %>
+                  <option value="<%= g.type %>:<%= g.id %>"><%= g.label %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="title" class="form-label fw-semibold small">Title (optional)</label>
+              <input type="text" class="form-control" id="title" name="title" maxlength="120" placeholder="e.g. Chapter 3 revision" />
+            </div>
+            <div class="col-md-3">
+              <label for="date" class="form-label fw-semibold small">Date *</label>
+              <input type="date" class="form-control" id="date" name="date" min="<%= today %>" required />
+            </div>
+            <div class="col-6 col-md-3">
+              <label for="startTime" class="form-label fw-semibold small">Start *</label>
+              <input type="time" class="form-control" id="startTime" name="startTime" required />
+            </div>
+            <div class="col-6 col-md-3">
+              <label for="endTime" class="form-label fw-semibold small">End *</label>
+              <input type="time" class="form-control" id="endTime" name="endTime" required />
+            </div>
+            <div class="col-md-3">
+              <label for="mode" class="form-label fw-semibold small">Mode *</label>
+              <select class="form-select" id="mode" name="mode" required>
+                <option value="online">Online</option>
+                <option value="home">At home (in person)</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                <i class="bi bi-calendar-plus me-1"></i>Schedule class
+              </button>
+            </div>
+          </form>
+        <% } %>
+      </div>
+    <% } %>
+
+    <div class="otms-card p-3 p-md-4">
+      <h5 class="fw-bold mb-3">Upcoming classes <span class="badge rounded-pill badge-soft-primary ms-1"><%= classes.length %></span></h5>
+
+      <% if (classes.length === 0) { %>
+        <div class="text-center py-5">
+          <i class="bi bi-calendar-x fs-1 text-muted d-block mb-2"></i>
+          <h6 class="fw-bold">No upcoming classes</h6>
+          <p class="text-muted small mb-0">
+            <%= isTutor ? 'Schedule one above and your students will see it here.' : 'When your tutor schedules a class, it will appear here.' %>
+          </p>
+        </div>
+      <% } else { %>
+        <div class="d-flex flex-column gap-3">
+          <% classes.forEach((c) => { %>
+            <div class="border rounded-3 p-3">
+              <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+                <div>
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="fw-bold fs-6"><%= c.title %></span>
+                    <span class="badge rounded-pill badge-soft-primary"><%= c.mode === 'home' ? 'At home' : 'Online' %></span>
+                    <% if (c.liveNow) { %>
+                      <span class="badge rounded-pill badge-soft-success">Live now</span>
+                    <% } else if (c.state === 'now') { %>
+                      <span class="badge rounded-pill badge-soft-warning">Starting / in progress</span>
+                    <% } else { %>
+                      <span class="badge rounded-pill badge-soft-secondary">Upcoming</span>
+                    <% } %>
+                  </div>
+                  <div class="small text-muted"><%= groupLabel(c) %><% if (!isTutor && c.tutorName) { %> &bull; with <%= c.tutorName %><% } %></div>
+                  <div class="small mt-1">
+                    <i class="bi bi-calendar3 me-1"></i><%= fmtDate(c.date) %>
+                    &bull; <i class="bi bi-clock me-1"></i><%= c.startTime %> &ndash; <%= c.endTime %>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-start gap-2">
+                  <% if (isTutor) { %>
+                    <% if (c.roomOpened) { %>
+                      <a href="/classes/live/<%= c.liveClassId %>/room" class="btn btn-sm btn-primary rounded-pill px-3">
+                        <i class="bi bi-camera-video me-1"></i>Go to class room
+                      </a>
+                    <% } else { %>
+                      <% if (c.mode === 'online' && c.state === 'now') { %>
+                        <form action="/discovery/schedule/<%= c.id %>/open" method="POST" class="d-inline">
+                          <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
+                            <i class="bi bi-camera-video me-1"></i>Open class room
+                          </button>
+                        </form>
+                      <% } %>
+                      <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" type="button" data-bs-toggle="collapse" data-bs-target="#resched-<%= c.id %>">
+                        Reschedule
+                      </button>
+                      <form action="/discovery/schedule/<%= c.id %>/cancel" method="POST" class="d-inline" data-confirm="Cancel this class?">
+                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">Cancel</button>
+                      </form>
+                    <% } %>
+                  <% } else { %>
+                    <% if (c.liveNow) { %>
+                      <form action="/classes/live/<%= c.liveClassId %>/join" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
+                          <i class="bi bi-camera-video me-1"></i>Join class
+                        </button>
+                      </form>
+                    <% } else if (c.mode === 'online') { %>
+                      <span class="small text-muted align-self-center">The join button appears when your tutor opens the room.</span>
+                    <% } else { %>
+                      <span class="small text-muted align-self-center">In-person class</span>
+                    <% } %>
+                  <% } %>
+                </div>
+              </div>
+
+              <% if (isTutor && !c.roomOpened) { %>
+                <div class="collapse mt-3" id="resched-<%= c.id %>">
+                  <form action="/discovery/schedule/<%= c.id %>/reschedule" method="POST" class="row g-2 align-items-end bg-light rounded-3 p-3">
+                    <div class="col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Date</label>
+                      <input type="date" class="form-control form-control-sm" name="date" min="<%= today %>" value="<%= c.date %>" required />
+                    </div>
+                    <div class="col-6 col-md-2">
+                      <label class="form-label small fw-semibold mb-1">Start</label>
+                      <input type="time" class="form-control form-control-sm" name="startTime" value="<%= c.startTime %>" required />
+                    </div>
+                    <div class="col-6 col-md-2">
+                      <label class="form-label small fw-semibold mb-1">End</label>
+                      <input type="time" class="form-control form-control-sm" name="endTime" value="<%= c.endTime %>" required />
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small fw-semibold mb-1">Mode</label>
+                      <select class="form-select form-select-sm" name="mode">
+                        <option value="online" <%= c.mode === 'online' ? 'selected' : '' %>>Online</option>
+                        <option value="home" <%= c.mode === 'home' ? 'selected' : '' %>>At home</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Title</label>
+                      <input type="text" class="form-control form-control-sm" name="title" maxlength="120" value="<%= c.title %>" />
+                    </div>
+                    <div class="col-12">
+                      <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Save new time</button>
+                    </div>
+                  </form>
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
