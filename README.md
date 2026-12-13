@@ -89,6 +89,17 @@ Modular MVC web application built with **Node.js**, **Express.js**, **EJS**, **B
 - **Integration**: Group batches (Feature 13) and active tuitions (Feature 5) are the two places a class is held. Starting and joining a class need a verified account (Feature 10.3). A student and a tutor who have blocked each other cannot meet in a class (Feature 9.3): joining answers 403 with the reason. The attendance rate is ready for the trust score (Feature 12) and the monthly progress report (Feature 16).
 - **Setup**: add `DIGITAL_SAMBA_DEVELOPER_KEY` to `.env` (free account, no card, at https://dashboard.digitalsamba.com/signup, **Team** → Developer key). Without it the app still runs; starting a class shows that the key is missing.
 
+### Member 4 — Module 3: Homework Assignment & Grading (Feature 15) and Monthly Progress Report (Feature 16)
+- **15.1 Homework**: A tutor gives homework to one of their group batches or active tuitions with a `title`, `instructions`, a due date and time (`dueAt`, must be in the future) and `totalMarks` (1-100, default 10). The tutor can edit or delete it; the total cannot go below a mark already given, and deleting removes every answer and answer file.
+- **15.2 Submission**: A student of the batch or tuition answers as **text**, a **file** (PDF, Word, text, JPG or PNG, up to 2 MB), or both. The student can send again until the answer is graded; a new file replaces the old one, and sending without a file keeps the old file. Files are saved on disk in `uploads/homework` with a random name (not in the database); only the student who sent the file and the tutor can download it.
+- **15.3 Grading and late answers**: The tutor sees every answer, who has not sent one yet, and grades each answer with a whole-number mark from 0 to the total and an optional comment. An answer sent after the due time is marked **Late** with how late it was (for example "1 day 2 h late"). The batch or tuition homework page shows a **Homework by Student** table: given, sent, late, missing and average mark (%) for each student (a student sees only their own row). A homework counts for a student only if it was given after the student joined.
+- **Returning an answer**: If something is wrong with an answer (for example the file does not open), the tutor can **return** it, even after grading. The answer, its grade and its file are deleted, so the student can send a new one. The tutor can add a reason (up to 500 characters); the student gets it as a message (Member 3's messaging), unless one of them has blocked the other.
+- **16.1 Monthly Report**: Every active tuition has a report for each month from its start month. It is worked out from the live data each time: **online classes held and attended** (Feature 14), **homework given, sent, late and the average mark** (Feature 15, homework due in that month), and the **fee status** of that month from Member 2's monthly dues (paid / due / overdue, or "no bill yet"). The report also shows the change from the month before (attendance and marks, in points) and a list of every homework with its mark.
+- **16.2 Remarks, Print and Guardian View**: The tutor writes remarks for each month (up to 2000 characters). The student and the tutor can print the report (a **Print** button; the navbar and buttons are hidden on paper). There is no guardian account, so the student makes a **private guardian link** (`/classes/progress/shared/<48-character code>`) that opens that month's report without logging in; the student can stop sharing at any time and the old link stops working.
+- **Tables**: `homework` (belongs to a batch **or** a tuition), `homework_submissions` (one answer per student per homework, unique `homeworkId`/`studentId`) and `progress_reports` (only the tutor's remarks and the guardian link code for a tuition and month; the numbers are never stored, so they are always up to date). Deleting a batch or tuition deletes its homework, answers and reports (`ON DELETE CASCADE`).
+- **Pages**: `/classes/homework` (all batches and tuitions with homework to grade or to do), `/classes/homework/batch/:id` and `/classes/homework/tuition/:id` (give homework, homework by student, all homework), `/classes/homework/:id` (one homework: answers and grading, or the student's answer form), `/classes/progress` (every tuition with its months), `/classes/progress/:tuitionId/:month` (the report, `month` as `YYYY-MM`). Links: **Homework** and **Progress Reports** in the navbar, **Homework** on the batch page, **Homework** and **Progress Report** on each active tuition.
+- **Integration**: Homework is given to group batches (Feature 13) and active tuitions (Feature 5). The report uses class attendance (Feature 14), homework marks (Feature 15) and Member 2's monthly fee dues and payments. Giving, editing and grading homework, sending an answer, writing remarks and making a guardian link need a verified account (Feature 10.3). A student and a tutor who have blocked each other cannot exchange homework (Feature 9.3): the homework page says why and sending answers 403 with the reason.
+
 ## Modular Structure (4-Member GitHub Workflow)
 
 ```text
@@ -109,7 +120,7 @@ otms/
         ├── tuition/              # Member 2 (Module 1 implemented; Modules 2 & 3 go here)
         ├── discovery/            # Member 1 (Modules 1 & 2 implemented: Trial Class Booking, Nearby Tutor Map)
         ├── trust/                # Member 3 (Modules 1, 2 & 3 implemented: Messaging & Blocking, Account Verification, Report & Auto-Hide, Rating, Review & Trust Score)
-        └── classes/              # Member 4 (Modules 1 & 2 implemented: Group Batch with Waitlist, Online Live Class & Attendance)
+        └── classes/              # Member 4 (Modules 1, 2 & 3 implemented: Group Batch with Waitlist, Online Live Class & Attendance, Homework & Grading, Monthly Progress Report)
 ```
 
 ## Quick Start (Local)
@@ -250,3 +261,25 @@ All routes are also web pages under `/classes/live`. Every route needs a logged-
 | POST | `/api/classes/live/:id/join` | Student | Join a live class: records attendance (`201`, or `200` if already recorded) and returns `joinUrl`, the personal room link |
 | GET | `/api/classes/live/:id/room` | Student / Tutor | A personal room link (`joinUrl`) for the tutor, or for a student who has joined |
 | POST | `/api/classes/live/:id/end` | Tutor | End the class; the Digital Samba room is deleted |
+
+## REST API Endpoints (Member 4 Module 3)
+All routes are also web pages under `/classes/homework` and `/classes/progress`. Every route needs a logged-in student or tutor session, except the guardian link. Routes marked *verified* also need a verified account (Feature 10.3).
+
+| Method | Endpoint | Role | Description |
+|---|---|---|---|
+| GET | `/api/classes/homework` | Student / Tutor | All of the user's batches and tuitions with their homework count, answers to grade (tutor) or homework to do (student) |
+| GET | `/api/classes/homework/batch/:id` | Student / Tutor | One batch: all homework and the homework-by-student table (a student gets only their own row). `/tuition/:id` for a tuition |
+| POST | `/api/classes/homework/batch/:id` | Tutor, verified | Give homework (`title`, `instructions`, `dueAt`, `totalMarks`). `/tuition/:id` for a tuition |
+| GET | `/api/classes/homework/:id` | Student / Tutor | One homework. The tutor gets every answer and who has not sent one; a student gets their own answer and grade |
+| PUT | `/api/classes/homework/:id` | Tutor, verified | Edit own homework |
+| DELETE | `/api/classes/homework/:id` | Tutor | Delete own homework with its answers and files |
+| POST | `/api/classes/homework/:id/submit` | Student, verified | Send or replace an answer: `multipart/form-data` with `answerText` and/or `file`. `201` first time, `200` after; the reply says if it is late |
+| PUT | `/api/classes/homework/submissions/:id/grade` | Tutor, verified | Grade an answer (`mark` 0 to the total, optional `comment`) |
+| DELETE | `/api/classes/homework/submissions/:id` | Tutor, verified | Return an answer (even a graded one): deletes the answer, its grade and file so the student can send again, and messages the student. Optional `reason`. The web form uses `POST /classes/homework/submissions/:id/return` |
+| GET | `/api/classes/homework/submissions/:id/file` | Student / Tutor | Download the answer file (the student who sent it or the tutor) |
+| GET | `/api/classes/progress` | Student / Tutor | Every tuition of the user with its report months |
+| GET | `/api/classes/progress/:tuitionId/:month` | Student / Tutor | The report for one month (`YYYY-MM`): classes, homework, fee status, change from last month, remarks |
+| PUT | `/api/classes/progress/:tuitionId/:month/remarks` | Tutor, verified | Save the remarks (`remarks`, up to 2000 characters) |
+| POST | `/api/classes/progress/:tuitionId/:month/share` | Student, verified | Make the private guardian link (returns `shareUrl`) |
+| POST | `/api/classes/progress/:tuitionId/:month/unshare` | Student | Stop sharing; the old link stops working |
+| GET | `/classes/progress/shared/:token` | Anyone | The guardian view of one month's report (no login) |
