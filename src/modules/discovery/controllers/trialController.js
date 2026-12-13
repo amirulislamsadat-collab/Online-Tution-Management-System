@@ -1,6 +1,7 @@
 const { Op } = require('sequelize');
 const { sequelize, User, TrialSlot, TrialBooking } = require('../../../models');
 const { nowInBangladesh, isInPast } = require('../helpers/scheduleRules');
+const { findStudentConflicts, studentConflictMessage } = require('../helpers/studentConflicts');
 
 const BASE = '/discovery/trials';
 const MODES = ['online', 'home'];
@@ -30,9 +31,9 @@ const isValidDate = (s) => {
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 };
 
-const reply = (req, res, { status = 200, ok = true, message, redirect, data }) => {
+const reply = (req, res, { status = 200, ok = true, message, redirect, data, extra }) => {
   if (wantsJson(req)) {
-    const body = { success: ok, message };
+    const body = { success: ok, message, ...(extra || {}) };
     if (data !== undefined) body.data = data;
     return res.status(status).json(body);
   }
@@ -356,12 +357,17 @@ exports.deleteSlot = async (req, res) => {
 // POST /discovery/trials/slots/:id/book  &  POST /api/discovery/trials/slots/:id/book
 exports.bookSlot = async (req, res) => {
   const t = await sequelize.transaction();
-  const fail = async (status, message) => {
+  const fail = async (status, message, extra) => {
     await t.rollback();
-    return reply(req, res, { status, ok: false, message, redirect: BASE });
+    return reply(req, res, { status, ok: false, message, redirect: BASE, extra });
   };
   try {
     const studentId = res.locals.currentUser.id;
+
+    // Lock this student's row FIRST, before any other query. Two bookings by the same student
+    // then run one after the other, and the second one sees the first one's booking when it
+    // checks for overlaps. (A plain read before this lock would fix an older view of the data.)
+    await User.findByPk(studentId, { attributes: ['id'], transaction: t, lock: t.LOCK.UPDATE });
 
     // Lock the slot row so two students cannot book it at the same time.
     const slot = await TrialSlot.findByPk(req.params.id, { transaction: t, lock: t.LOCK.UPDATE });
@@ -377,6 +383,15 @@ exports.bookSlot = async (req, res) => {
       transaction: t,
     });
     if (existing) return fail(409, 'You have already booked a trial class with this tutor.');
+
+    // Feature 4.2 (student side): the slot must not overlap this student's own trial classes or
+    // scheduled classes (the student's row is already locked above).
+    const clashes = await findStudentConflicts([studentId], slot.date, slot.startTime, slot.endTime, {
+      transaction: t,
+    });
+    if (clashes.length > 0) {
+      return fail(409, studentConflictMessage(clashes[0]), { conflicts: clashes });
+    }
 
     const booking = await TrialBooking.create(
       {

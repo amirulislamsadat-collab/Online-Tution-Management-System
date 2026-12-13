@@ -12,6 +12,7 @@ const {
 // External API layer (Member 4): creates the video room. Controllers never call it directly.
 const videoService = require('../../../services/digitalSambaService');
 const rules = require('../helpers/scheduleRules');
+const { findStudentConflicts } = require('../helpers/studentConflicts');
 
 const BASE = '/discovery/schedule';
 const { hhmm } = rules;
@@ -22,13 +23,13 @@ const wantsJson = (req) =>
   req.originalUrl.startsWith('/api/') || req.headers.accept?.includes('application/json');
 
 // API calls get JSON; web pages get a flash message and a redirect (same as the other controllers).
-const reply = (req, res, { status = 200, ok = true, message, redirect = BASE, data, extra }) => {
+const reply = (req, res, { status = 200, ok = true, message, redirect = BASE, data, extra, flashType }) => {
   if (wantsJson(req)) {
     const body = { success: ok, message, ...(extra || {}) };
     if (data !== undefined) body.data = data;
     return res.status(status).json(body);
   }
-  const type = ok ? 'success' : status >= 500 || status === 404 || status === 403 ? 'danger' : 'warning';
+  const type = flashType || (ok ? 'success' : status >= 500 || status === 404 || status === 403 ? 'danger' : 'warning');
   req.session.flash = { type, message };
   return res.redirect(redirect);
 };
@@ -80,6 +81,28 @@ const findConflicts = async (tutorId, date, startTime, endTime, { excludeId, tra
 const conflictMessage = (c) =>
   `This time clashes with your ${c.type === 'class' ? 'class' : 'trial slot'} "${c.title}" ` +
   `(${c.date}, ${c.startTime}-${c.endTime}). Please choose another time.`;
+
+// Advisory only (never blocks the tutor): how many students of this batch or tuition already have
+// another class or trial class at this time. It is a count on purpose, so one tutor never learns
+// what another tutor's students are doing.
+const countBusyStudents = async (type, groupId, date, startTime, endTime, excludeClassId) => {
+  let studentIds;
+  if (type === 'batch') {
+    studentIds = (await BatchMember.findAll({ where: { batchId: groupId }, attributes: ['studentId'], raw: true })).map(
+      (m) => m.studentId
+    );
+  } else {
+    const tuition = await ActiveTuition.findByPk(groupId, { attributes: ['studentId'] });
+    studentIds = tuition ? [tuition.studentId] : [];
+  }
+  const clashes = await findStudentConflicts(studentIds, date, startTime, endTime, { excludeClassId });
+  return new Set(clashes.map((c) => c.studentId)).size;
+};
+
+const busyNote = (n, type) =>
+  n === 0
+    ? ''
+    : ` Note: ${n} student${n === 1 ? '' : 's'} in this ${type} already ${n === 1 ? 'has' : 'have'} another class or trial class at this time.`;
 
 // Two requests for the same tutor must not both pass the clash check at the same moment,
 // so every change to a tutor's schedule first locks that tutor's row until it finishes.
@@ -234,7 +257,15 @@ exports.scheduleClass = async (req, res) => {
       { transaction: t }
     );
     await t.commit();
-    return reply(req, res, { status: 201, message: 'Class scheduled.', data: created });
+
+    const busy = await countBusyStudents(own.type, own.id, values.date, values.startTime, values.endTime, created.id);
+    return reply(req, res, {
+      status: 201,
+      message: `Class scheduled.${busyNote(busy, own.type)}`,
+      data: created,
+      extra: { studentsWithClash: busy },
+      flashType: busy > 0 ? 'warning' : undefined,
+    });
   } catch (err) {
     await t.rollback().catch(() => {});
     console.error('Schedule class error:', err);
@@ -300,7 +331,15 @@ exports.rescheduleClass = async (req, res) => {
       { transaction: t }
     );
     await t.commit();
-    return reply(req, res, { message: 'Class rescheduled.', data: cls });
+
+    const type = cls.batchId ? 'batch' : 'tuition';
+    const busy = await countBusyStudents(type, cls.batchId || cls.tuitionId, cls.date, cls.startTime, cls.endTime, cls.id);
+    return reply(req, res, {
+      message: `Class rescheduled.${busyNote(busy, type)}`,
+      data: cls,
+      extra: { studentsWithClash: busy },
+      flashType: busy > 0 ? 'warning' : undefined,
+    });
   } catch (err) {
     await t.rollback().catch(() => {});
     console.error('Reschedule class error:', err);
