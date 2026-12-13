@@ -25,6 +25,7 @@ const batchRoutes = require('./modules/classes/routes/batchRoutes');
 const liveClassRoutes = require('./modules/classes/routes/liveClassRoutes');
 const tutorMapRoutes = require('./modules/discovery/routes/tutorMapRoutes');
 const matchRoutes = require('./modules/discovery/routes/matchRoutes');
+const scheduleRoutes = require('./modules/discovery/routes/scheduleRoutes');
 
 const app = express();
 
@@ -115,6 +116,10 @@ app.use('/api/discovery/tutors', tutorMapRoutes);
 // Member 1 Module 3: Tutor Match Score (Web + REST API)
 app.use('/discovery/match', matchRoutes);
 app.use('/api/discovery/match', matchRoutes);
+
+// Member 1 Module 3: Class Scheduling with Conflict Detection (Web + REST API)
+app.use('/discovery/schedule', scheduleRoutes);
+app.use('/api/discovery/schedule', scheduleRoutes)
 
 // Member 3 Module 1: Private Messaging & Blocking (Web + REST API)
 app.use('/messages', messageRoutes);

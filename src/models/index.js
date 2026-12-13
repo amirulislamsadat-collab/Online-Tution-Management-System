@@ -9,6 +9,7 @@ const TuitionChangeRequest = require('../modules/tuition/models/TuitionChangeReq
 const TrialSlot = require('../modules/discovery/models/TrialSlot');
 const TrialBooking = require('../modules/discovery/models/TrialBooking');
 const Conversation = require('../modules/trust/models/Conversation');
+const ScheduledClass = require('../modules/discovery/models/ScheduledClass');
 const Message = require('../modules/trust/models/Message');
 const Block = require('../modules/trust/models/Block');
 const VerificationRequest = require('../modules/trust/models/VerificationRequest');
@@ -194,6 +195,15 @@ TrialBooking.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
 User.hasMany(TrialBooking, { foreignKey: 'tutorId', as: 'tutorTrialBookings' });
 TrialBooking.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
 
+// Member 1 Module 3: Class Scheduling with Conflict Detection (Feature 4)
+User.hasMany(ScheduledClass, { foreignKey: 'tutorId', as: 'scheduledClasses' });
+ScheduledClass.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
+GroupBatch.hasMany(ScheduledClass, { foreignKey: 'batchId', as: 'scheduledClasses', onDelete: 'CASCADE' });
+ScheduledClass.belongsTo(GroupBatch, { foreignKey: 'batchId', as: 'batch', onDelete: 'CASCADE' });
+ActiveTuition.hasMany(ScheduledClass, { foreignKey: 'tuitionId', as: 'scheduledClasses', onDelete: 'CASCADE' });
+ScheduledClass.belongsTo(ActiveTuition, { foreignKey: 'tuitionId', as: 'tuition', onDelete: 'CASCADE' });
+ScheduledClass.belongsTo(LiveClass, { foreignKey: 'liveClassId', as: 'liveClass', onDelete: 'SET NULL' });
+
 // Member 3 Module 1: Private Messaging & Blocking
 Conversation.belongsTo(User, { foreignKey: 'userOneId', as: 'userOne' });
 Conversation.belongsTo(User, { foreignKey: 'userTwoId', as: 'userTwo' });
@@ -263,6 +273,7 @@ module.exports = {
   TuitionChangeRequest,
   TrialSlot,
   TrialBooking,
+  ScheduledClass,
   Conversation,
   Message,
   Block,

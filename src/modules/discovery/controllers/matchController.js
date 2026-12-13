@@ -1,5 +1,5 @@
 const { Op, fn, col } = require('sequelize');
-const { User, TuitionPost, TuitionApplication, ActiveTuition } = require('../../../models');
+const { User, TuitionPost, TuitionApplication, ActiveTuition, GroupBatch } = require('../../../models');
 const { getBlockedUserIds } = require('../../trust/helpers/relationship');
 const { getHiddenIds } = require('../../trust/helpers/moderation');
 const { WEIGHTS, MAX_DISTANCE_KM, calculateMatchScore, subjectMatch } = require('../helpers/matchScore');
@@ -27,6 +27,37 @@ const averageFees = async (Model, field, tutorIds) => {
   return new Map(rows.map((r) => [r.tutorId, Number(r.avgFee)]));
 };
 
+// Subjects a tutor is known to teach: the ones on their profile plus the ones they run batches for.
+// Returns Map(tutorId -> "Physics, Higher Math"), without duplicates.
+const subjectsByTutor = async (tutors) => {
+  const batches = await GroupBatch.findAll({
+    attributes: ['tutorId', 'subject'],
+    where: { tutorId: { [Op.in]: tutors.map((t) => t.id) } },
+    raw: true,
+  });
+  const batchSubjects = new Map();
+  batches.forEach((b) => {
+    if (!batchSubjects.has(b.tutorId)) batchSubjects.set(b.tutorId, []);
+    batchSubjects.get(b.tutorId).push(b.subject);
+  });
+
+  return new Map(
+    tutors.map((t) => {
+      const seen = new Set();
+      const all = [t.subjects, ...(batchSubjects.get(t.id) || [])]
+        .filter(Boolean)
+        .map((x) => String(x).trim())
+        .filter((x) => {
+          const key = x.toLowerCase();
+          if (!x || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      return [t.id, all.join(', ')];
+    })
+  );
+};
+
 // GET /discovery/match/posts/:postId  &  GET /api/discovery/match/posts/:postId[?limit=10]
 // Feature 3.2: the best tutors for one of the student's own posts, with the score breakdown.
 exports.suggestTutors = async (req, res) => {
@@ -49,7 +80,7 @@ exports.suggestTutors = async (req, res) => {
     const excludedIds = new Set(await getBlockedUserIds(me.id));
     (await getHiddenIds('tutor')).forEach((id) => excludedIds.add(id));
 
-    const where = { role: 'tutor', isActive: true, subjects: { [Op.ne]: null } };
+    const where = { role: 'tutor', isActive: true };
     if (excludedIds.size > 0) where.id = { [Op.notIn]: [...excludedIds] };
 
     const candidates = await User.findAll({
@@ -61,8 +92,9 @@ exports.suggestTutors = async (req, res) => {
       ],
     });
 
-    // Only tutors who teach the subject can be suggested.
-    const teachers = candidates.filter((t) => subjectMatch(post.subject, t.subjects).ratio > 0);
+    // Only tutors who teach the subject (on their profile or through a batch) can be suggested.
+    const subjectsOf = candidates.length > 0 ? await subjectsByTutor(candidates) : new Map();
+    const teachers = candidates.filter((t) => subjectMatch(post.subject, subjectsOf.get(t.id)).ratio > 0);
 
     let agreedFees = new Map();
     let quotedFees = new Map();
@@ -83,13 +115,19 @@ exports.suggestTutors = async (req, res) => {
       // Usual fee: what the tutor really agreed in past tuitions, else what they quoted when applying.
       const feeSource = agreedFees.has(t.id) ? 'agreed' : quotedFees.has(t.id) ? 'quoted' : null;
       const tutorFee = feeSource === 'agreed' ? agreedFees.get(t.id) : feeSource === 'quoted' ? quotedFees.get(t.id) : null;
-      const result = calculateMatchScore({ post, studentPoint, tutor: t, tutorFee });
+      const tutorInfo = {
+        subjects: subjectsOf.get(t.id),
+        verificationStatus: t.verificationStatus,
+        latitude: t.latitude,
+        longitude: t.longitude,
+      };
+      const result = calculateMatchScore({ post, studentPoint, tutor: tutorInfo, tutorFee });
       return {
         id: t.id,
         name: t.name,
         area: t.area,
         qualification: t.qualification,
-        subjects: t.subjects,
+        subjects: subjectsOf.get(t.id),
         verificationStatus: t.verificationStatus,
         matchScore: result.total,
         matchLabel: result.label,
