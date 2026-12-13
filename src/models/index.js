@@ -19,6 +19,9 @@ const BatchMember = require('../modules/classes/models/BatchMember');
 const BatchWaitlist = require('../modules/classes/models/BatchWaitlist');
 const LiveClass = require('../modules/classes/models/LiveClass');
 const ClassAttendance = require('../modules/classes/models/ClassAttendance');
+const Homework = require('../modules/classes/models/Homework');
+const HomeworkSubmission = require('../modules/classes/models/HomeworkSubmission');
+const ProgressReport = require('../modules/classes/models/ProgressReport');
 const Review = require('../modules/trust/models/Review');
 const Report = require('../modules/trust/models/Report');
 const HiddenContent = require('../modules/trust/models/HiddenContent');
@@ -252,6 +255,21 @@ LiveClass.hasMany(ClassAttendance, { foreignKey: 'liveClassId', as: 'attendance'
 ClassAttendance.belongsTo(LiveClass, { foreignKey: 'liveClassId', as: 'liveClass', onDelete: 'CASCADE' });
 ClassAttendance.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
 
+// Member 4 Module 3: Homework Assignment & Grading (Feature 15)
+GroupBatch.hasMany(Homework, { foreignKey: 'batchId', as: 'homework', onDelete: 'CASCADE' });
+Homework.belongsTo(GroupBatch, { foreignKey: 'batchId', as: 'batch', onDelete: 'CASCADE' });
+ActiveTuition.hasMany(Homework, { foreignKey: 'tuitionId', as: 'homework', onDelete: 'CASCADE' });
+Homework.belongsTo(ActiveTuition, { foreignKey: 'tuitionId', as: 'tuition', onDelete: 'CASCADE' });
+Homework.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
+
+Homework.hasMany(HomeworkSubmission, { foreignKey: 'homeworkId', as: 'submissions', onDelete: 'CASCADE' });
+HomeworkSubmission.belongsTo(Homework, { foreignKey: 'homeworkId', as: 'homework', onDelete: 'CASCADE' });
+HomeworkSubmission.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
+
+// Member 4 Module 3: Monthly Progress Report (Feature 16)
+ActiveTuition.hasMany(ProgressReport, { foreignKey: 'tuitionId', as: 'progressReports', onDelete: 'CASCADE' });
+ProgressReport.belongsTo(ActiveTuition, { foreignKey: 'tuitionId', as: 'tuition', onDelete: 'CASCADE' });
+
 // Member 3 Module 3: Report & Auto-Hide (Feature 11), Rating, Review & Trust Score (Feature 12)
 User.hasMany(Review, { foreignKey: 'tutorId', as: 'reviewsReceived' });
 User.hasMany(Review, { foreignKey: 'studentId', as: 'reviewsWritten' });
@@ -284,6 +302,9 @@ module.exports = {
   BatchWaitlist,
   LiveClass,
   ClassAttendance,
+  Homework,
+  HomeworkSubmission,
+  ProgressReport,
   Review,
   Report,
   HiddenContent,

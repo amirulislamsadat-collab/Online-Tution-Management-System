@@ -1,0 +1,196 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const r = report;
+  const fmt = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const pct = (n) => (n === null ? '-' : n + '%');
+  const feeBadge = {
+    paid: ['bg-success', 'Paid'],
+    due: ['bg-warning text-dark', 'Due'],
+    overdue: ['bg-danger', 'Overdue'],
+    'no-bill': ['bg-secondary', 'No bill yet'],
+  }[r.fee.status];
+  const statusBadge = {
+    graded: ['badge-soft-success', 'Graded'],
+    submitted: ['badge-soft-primary', 'Sent'],
+    missing: ['badge-soft-danger', 'Missing'],
+    pending: ['badge-soft-secondary', 'Not due yet'],
+  };
+%>
+
+<%# Printing: only the report is printed, not the menus and buttons %>
+<style>
+  @media print {
+    .otms-navbar, .otms-footer, .no-print, .alert-dismissible { display: none !important; }
+    .otms-card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
+    /* keep the three number cards in one row on paper, so the report fits on one page */
+    .report-stats > .col-md-4 { flex: 0 0 auto; width: 33.333%; }
+    main { padding-top: 0 !important; padding-bottom: 0 !important; }
+  }
+</style>
+
+<main class="py-4 py-md-5">
+  <div class="container" style="max-width: 960px;">
+    <% if (r.isShared) { %>
+      <div class="alert alert-info small no-print">
+        <i class="bi bi-people me-1"></i>This report was shared by <%= r.tuition.studentName %> with their guardian. It can be viewed and printed, not changed.
+      </div>
+    <% } %>
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+      <div>
+        <div class="small text-muted text-uppercase fw-semibold">Monthly Progress Report</div>
+        <h2 class="fw-bold mb-1"><%= r.label %></h2>
+        <p class="text-muted small mb-0">
+          <%= r.tuition.subject %> (<%= r.tuition.classLevel %>) &nbsp;|&nbsp;
+          Student: <strong><%= r.tuition.studentName %></strong> &nbsp;|&nbsp;
+          Tutor: <strong><%= r.tuition.tutorName %></strong>
+        </p>
+        <% if (r.isCurrentMonth) { %>
+          <div class="small text-warning fw-semibold mt-1">This month is not over yet, so the numbers can still change.</div>
+        <% } %>
+      </div>
+      <div class="d-flex flex-wrap gap-2 no-print">
+        <% if (r.olderMonth) { %>
+          <a href="/classes/progress/<%= r.tuition.id %>/<%= r.olderMonth %>" class="btn btn-sm btn-light border rounded-pill">
+            <i class="bi bi-chevron-left"></i> Older
+          </a>
+        <% } %>
+        <% if (r.newerMonth) { %>
+          <a href="/classes/progress/<%= r.tuition.id %>/<%= r.newerMonth %>" class="btn btn-sm btn-light border rounded-pill">
+            Newer <i class="bi bi-chevron-right"></i>
+          </a>
+        <% } %>
+        <button type="button" class="btn btn-sm btn-primary rounded-pill" onclick="window.print()">
+          <i class="bi bi-printer me-1"></i>Print
+        </button>
+      </div>
+    </div>
+
+    <!-- The three numbers of the month -->
+    <div class="row g-3 mb-4 report-stats">
+      <div class="col-md-4">
+        <div class="otms-card p-4 h-100">
+          <div class="small text-muted"><i class="bi bi-camera-video me-1"></i>Online classes</div>
+          <div class="fs-2 fw-bold text-primary"><%= pct(r.classes.rate) %></div>
+          <div class="small">Attended <strong><%= r.classes.attended %></strong> of <strong><%= r.classes.held %></strong> classes</div>
+          <% if (r.trend && r.trend.attendance !== null) { %>
+            <div class="small <%= r.trend.attendance > 0 ? 'text-success' : r.trend.attendance < 0 ? 'text-danger' : 'text-muted' %>">
+              <i class="bi <%= r.trend.attendance > 0 ? 'bi-arrow-up' : r.trend.attendance < 0 ? 'bi-arrow-down' : 'bi-dash' %>"></i>
+              <%= r.trend.attendance === 0 ? 'Same as' : (r.trend.attendance > 0 ? '+' : '') + r.trend.attendance + ' points vs' %> <%= r.trend.label %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="otms-card p-4 h-100">
+          <div class="small text-muted"><i class="bi bi-journal-check me-1"></i>Homework average</div>
+          <div class="fs-2 fw-bold text-primary"><%= pct(r.homework.averagePercent) %></div>
+          <div class="small">
+            Sent <strong><%= r.homework.submitted %></strong> of <strong><%= r.homework.given %></strong>
+            <% if (r.homework.late) { %>&bull; <%= r.homework.late %> late<% } %>
+            <% if (r.homework.missing) { %>&bull; <span class="text-danger"><%= r.homework.missing %> missing</span><% } %>
+          </div>
+          <% if (r.trend && r.trend.marks !== null) { %>
+            <div class="small <%= r.trend.marks > 0 ? 'text-success' : r.trend.marks < 0 ? 'text-danger' : 'text-muted' %>">
+              <i class="bi <%= r.trend.marks > 0 ? 'bi-arrow-up' : r.trend.marks < 0 ? 'bi-arrow-down' : 'bi-dash' %>"></i>
+              <%= r.trend.marks === 0 ? 'Same as' : (r.trend.marks > 0 ? '+' : '') + r.trend.marks + ' points vs' %> <%= r.trend.label %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="otms-card p-4 h-100">
+          <div class="small text-muted"><i class="bi bi-cash-coin me-1"></i>Monthly fee</div>
+          <div class="fs-2 fw-bold">&#2547;<%= r.fee.amount.toLocaleString() %></div>
+          <span class="badge rounded-pill <%= feeBadge[0] %>"><%= feeBadge[1] %></span>
+          <div class="small text-muted mt-1">
+            <% if (r.fee.status === 'paid' && r.fee.paidAt) { %>
+              Paid on <%= day(r.fee.paidAt) %>
+            <% } else if (r.fee.dueDate) { %>
+              Due date: <%= day(r.fee.dueDate) %>
+            <% } else { %>
+              No fee bill was made for this month.
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Homework of the month -->
+    <div class="otms-card p-4 mb-4">
+      <h5 class="fw-bold mb-3">Homework due in <%= r.label %></h5>
+      <% if (r.homework.items.length === 0) { %>
+        <p class="small text-muted mb-0">No homework was due this month.</p>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr class="small text-muted"><th>Homework</th><th>Due</th><th>Status</th><th>Mark</th></tr></thead>
+            <tbody>
+              <% r.homework.items.forEach((h) => { const b = statusBadge[h.status]; %>
+                <tr>
+                  <td><%= h.title %></td>
+                  <td class="small text-nowrap"><%= fmt(h.dueAt) %></td>
+                  <td>
+                    <span class="badge rounded-pill <%= b[0] %>"><%= b[1] %></span>
+                    <% if (h.isLate) { %><span class="badge rounded-pill badge-soft-warning">Late</span><% } %>
+                  </td>
+                  <td><%= h.mark !== null ? h.mark + ' / ' + h.totalMarks : '-' %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Feature 16.2: the tutor's remarks -->
+    <div class="otms-card p-4 mb-4">
+      <h5 class="fw-bold mb-2">Tutor's Remarks</h5>
+      <% if (r.remarks) { %>
+        <p class="mb-1" style="white-space: pre-wrap;"><%= r.remarks %></p>
+        <div class="small text-muted">Written <%= fmt(r.remarksAt) %></div>
+      <% } else { %>
+        <p class="small text-muted mb-0">No remarks yet.</p>
+      <% } %>
+
+      <% if (r.isTutor) { %>
+        <form action="/classes/progress/<%= r.tuition.id %>/<%= r.month %>/remarks" method="POST" class="d-grid gap-2 mt-3 no-print">
+          <textarea name="remarks" rows="4" maxlength="2000" class="form-control"
+            placeholder="How is the student doing? What should they work on next month?"><%= r.remarks || '' %></textarea>
+          <button type="submit" class="btn btn-primary rounded-pill">Save Remarks</button>
+        </form>
+      <% } %>
+    </div>
+
+    <!-- Feature 16.2: the student shares the report with a guardian -->
+    <% if (r.isStudent) { %>
+      <div class="otms-card p-4 no-print">
+        <h5 class="fw-bold mb-2"><i class="bi bi-people me-1"></i>Share with your Guardian</h5>
+        <% if (r.shareUrl) { %>
+          <p class="small text-muted mb-2">Anyone with this link can see this month's report (without logging in). Send it only to your guardian.</p>
+          <input type="text" readonly class="form-control mb-2" value="<%= r.shareUrl %>" onclick="this.select()" />
+          <form action="/classes/progress/<%= r.tuition.id %>/<%= r.month %>/unshare" method="POST"
+            data-confirm="Stop sharing? The link will stop working.">
+            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Stop Sharing</button>
+          </form>
+        <% } else { %>
+          <p class="small text-muted mb-2">Make a private link so your guardian can see and print this report without an account.</p>
+          <form action="/classes/progress/<%= r.tuition.id %>/<%= r.month %>/share" method="POST">
+            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">Make Guardian Link</button>
+          </form>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (!r.isShared) { %>
+      <a href="/classes/progress" class="btn btn-light border rounded-pill mt-4 no-print">Back to Progress Reports</a>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

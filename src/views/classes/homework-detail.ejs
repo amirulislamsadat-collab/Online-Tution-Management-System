@@ -1,0 +1,215 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const hw = homework;
+  const fmt = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const pad = (n) => String(n).padStart(2, '0');
+  const boxValue = (date) => { const d = new Date(date); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const mine = hw.mine;
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <span class="badge rounded-pill <%= hw.group.type === 'batch' ? 'badge-soft-primary' : 'badge-soft-success' %> mb-2">
+        <%= hw.group.label %>: <%= hw.group.subject %>
+      </span>
+      <h2 class="fw-bold mb-1"><%= hw.title %></h2>
+      <p class="small mb-0">
+        <span class="<%= hw.isPastDue ? 'text-danger' : 'text-primary' %> fw-semibold">
+          <i class="bi bi-clock me-1"></i><%= hw.isPastDue ? 'Was due' : 'Due' %> <%= fmt(hw.dueAt) %>
+        </span>
+        &nbsp;|&nbsp; <span class="text-muted"><%= hw.totalMarks %> marks</span>
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <% if (hw.isTutor) { %>
+          <div class="stat-card mb-3">
+            <div class="text-muted small">Answers sent</div>
+            <div class="fs-1 fw-bold text-primary"><%= hw.submittedCount %> / <%= hw.expectedCount %></div>
+            <div class="small text-muted">
+              <%= hw.lateCount %> late &bull; <%= hw.gradedCount %> graded
+              <%= hw.averageMark !== null ? '• average ' + hw.averageMark + ' / ' + hw.totalMarks : '' %>
+            </div>
+          </div>
+
+          <!-- The tutor can change or delete the homework -->
+          <div class="otms-card p-4 mb-3">
+            <h6 class="fw-bold mb-3">Edit Homework</h6>
+            <form action="/classes/homework/<%= hw.id %>/edit" method="POST" class="d-grid gap-2">
+              <input type="text" name="title" maxlength="150" required class="form-control" value="<%= hw.title %>" />
+              <textarea name="instructions" rows="4" maxlength="5000" required class="form-control"><%= hw.instructions %></textarea>
+              <div class="row g-2">
+                <div class="col-7">
+                  <label class="form-label small text-muted mb-0">Due</label>
+                  <input type="datetime-local" name="dueAt" required class="form-control" value="<%= boxValue(hw.dueAt) %>" />
+                </div>
+                <div class="col-5">
+                  <label class="form-label small text-muted mb-0">Total marks</label>
+                  <input type="number" name="totalMarks" min="1" max="100" required class="form-control" value="<%= hw.totalMarks %>" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-outline-primary rounded-pill">Save Changes</button>
+            </form>
+            <form action="/classes/homework/<%= hw.id %>/delete" method="POST" class="d-grid mt-2"
+              data-confirm="Delete this homework with all the answers and files?">
+              <button type="submit" class="btn btn-outline-danger rounded-pill">Delete Homework</button>
+            </form>
+          </div>
+        <% } %>
+
+        <a href="/classes/homework/<%= hw.group.type %>/<%= hw.group.id %>" class="btn btn-light border rounded-pill w-100">
+          Back to <%= hw.group.subject %> Homework
+        </a>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="otms-card p-4 mb-4">
+          <h5 class="fw-bold mb-2">Instructions</h5>
+          <p class="mb-0" style="white-space: pre-wrap;"><%= hw.instructions %></p>
+        </div>
+
+        <% if (hw.isTutor) { %>
+          <!-- Feature 15.2: every answer, with its late mark and the grade form -->
+          <div class="otms-card p-4 mb-4">
+            <h5 class="fw-bold mb-3">Answers (<%= hw.submissions.length %>)</h5>
+            <% if (hw.submissions.length === 0) { %>
+              <p class="small text-muted mb-0">No answers yet.</p>
+            <% } %>
+            <% hw.submissions.forEach((s) => { %>
+              <div class="border rounded-3 p-3 mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <div class="fw-semibold"><%= s.studentName %></div>
+                    <div class="small text-muted">Sent <%= fmt(s.submittedAt) %></div>
+                  </div>
+                  <div>
+                    <% if (s.isLate) { %>
+                      <span class="badge rounded-pill bg-warning text-dark">Late by <%= s.lateBy %></span>
+                    <% } else { %>
+                      <span class="badge rounded-pill badge-soft-success">On time</span>
+                    <% } %>
+                    <% if (s.mark !== null) { %>
+                      <span class="badge rounded-pill bg-primary"><%= s.mark %> / <%= hw.totalMarks %></span>
+                    <% } %>
+                  </div>
+                </div>
+                <% if (s.answerText) { %>
+                  <p class="small bg-light rounded-3 p-2 mb-2" style="white-space: pre-wrap;"><%= s.answerText %></p>
+                <% } %>
+                <% if (s.hasFile) { %>
+                  <a href="/classes/homework/submissions/<%= s.id %>/file" class="btn btn-sm btn-outline-secondary rounded-pill mb-2">
+                    <i class="bi bi-paperclip me-1"></i><%= s.fileName %>
+                  </a>
+                <% } %>
+                <form action="/classes/homework/submissions/<%= s.id %>/grade" method="POST" class="row g-2 align-items-end">
+                  <div class="col-sm-3">
+                    <label class="form-label small text-muted mb-0">Mark (0-<%= hw.totalMarks %>)</label>
+                    <input type="number" name="mark" min="0" max="<%= hw.totalMarks %>" required class="form-control form-control-sm"
+                      value="<%= s.mark !== null ? s.mark : '' %>" />
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label small text-muted mb-0">Comment</label>
+                    <input type="text" name="comment" maxlength="1000" class="form-control form-control-sm" value="<%= s.comment || '' %>" />
+                  </div>
+                  <div class="col-sm-3 d-grid">
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill"><%= s.mark !== null ? 'Update' : 'Save' %> Grade</button>
+                  </div>
+                </form>
+                <!-- Return the answer (even a graded one) so the student can send a new one, e.g. when the file does not open -->
+                <form action="/classes/homework/submissions/<%= s.id %>/return" method="POST" class="row g-2 align-items-end mt-1"
+                  data-confirm="Return <%= s.studentName %>'s answer? The answer, its file<%= s.mark !== null ? ' and its grade' : '' %> will be removed, and the student can send a new answer.">
+                  <div class="col-sm-9">
+                    <input type="text" name="reason" maxlength="500" class="form-control form-control-sm"
+                      placeholder="Reason for the student (optional), e.g. The file does not open" />
+                  </div>
+                  <div class="col-sm-3 d-grid">
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Return Answer</button>
+                  </div>
+                </form>
+              </div>
+            <% }) %>
+            <% if (hw.notSubmitted.length) { %>
+              <p class="small text-muted mb-0">
+                <strong><%= hw.isPastDue ? 'Missing' : 'Not sent yet' %>:</strong> <%= hw.notSubmitted.join(', ') %>
+              </p>
+            <% } %>
+          </div>
+        <% } else { %>
+          <!-- The student's own answer -->
+          <div class="otms-card p-4">
+            <h5 class="fw-bold mb-3">My Answer</h5>
+
+            <% if (mine) { %>
+              <div class="mb-3">
+                <span class="small text-muted">Sent <%= fmt(mine.submittedAt) %></span>
+                <% if (mine.isLate) { %>
+                  <span class="badge rounded-pill bg-warning text-dark ms-1">Late by <%= mine.lateBy %></span>
+                <% } else { %>
+                  <span class="badge rounded-pill badge-soft-success ms-1">On time</span>
+                <% } %>
+              </div>
+              <% if (mine.mark !== null) { %>
+                <div class="alert alert-primary small">
+                  <div class="fw-bold fs-5"><%= mine.mark %> / <%= hw.totalMarks %></div>
+                  <% if (mine.comment) { %><div style="white-space: pre-wrap;"><%= mine.comment %></div><% } %>
+                </div>
+              <% } %>
+              <% if (mine.answerText) { %>
+                <p class="small bg-light rounded-3 p-2" style="white-space: pre-wrap;"><%= mine.answerText %></p>
+              <% } %>
+              <% if (mine.hasFile) { %>
+                <a href="/classes/homework/submissions/<%= mine.id %>/file" class="btn btn-sm btn-outline-secondary rounded-pill mb-3">
+                  <i class="bi bi-paperclip me-1"></i><%= mine.fileName %>
+                </a>
+              <% } %>
+            <% } %>
+
+            <% if (hw.blockedBy === 'you') { %>
+              <%# Member 3 (Feature 9.3): the student blocked this tutor %>
+              <div class="alert alert-danger small mb-0">
+                <i class="bi bi-slash-circle me-1"></i>You have blocked this tutor, so you cannot send answers.
+                <a href="/blocks">Unblock the tutor</a> first.
+              </div>
+            <% } else if (hw.blockedBy === 'tutor') { %>
+              <div class="alert alert-danger small mb-0">
+                <i class="bi bi-slash-circle me-1"></i>You cannot send answers because this tutor has blocked you.
+              </div>
+            <% } else if (mine && mine.mark !== null) { %>
+              <p class="small text-muted mb-0">Your answer has been graded, so it cannot be changed. If something went wrong with it (for example the file does not open), ask your tutor to return it.</p>
+            <% } else if (!hw.group.isOpen) { %>
+              <p class="small text-muted mb-0">This tuition has ended, so no more answers can be sent.</p>
+            <% } else { %>
+              <!-- Feature 15.1: text and/or one file. enctype is needed to send a file. -->
+              <form action="/classes/homework/<%= hw.id %>/submit" method="POST" enctype="multipart/form-data" class="d-grid gap-2">
+                <label for="answerText" class="form-label small text-muted mb-0">Answer (text)</label>
+                <textarea id="answerText" name="answerText" rows="5" maxlength="5000" class="form-control"
+                  placeholder="Write your answer here, or attach a file below."><%= mine && mine.answerText ? mine.answerText : '' %></textarea>
+                <label for="file" class="form-label small text-muted mb-0">
+                  File (optional: PDF, Word, text, JPG or PNG, up to 2 MB)
+                </label>
+                <input type="file" id="file" name="file" class="form-control"
+                  accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png" />
+                <% if (mine && mine.hasFile) { %>
+                  <div class="small text-muted">If you do not choose a new file, your current file is kept.</div>
+                <% } %>
+                <% if (hw.isPastDue) { %>
+                  <div class="small text-warning fw-semibold">The due time has passed. Your answer will be marked late.</div>
+                <% } %>
+                <button type="submit" class="btn btn-primary rounded-pill">
+                  <i class="bi bi-send me-1"></i><%= mine ? 'Send Again (replaces my answer)' : 'Submit Answer' %>
+                </button>
+              </form>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

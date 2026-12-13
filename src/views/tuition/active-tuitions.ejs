@@ -115,6 +115,13 @@
                   <a href="/classes/live/tuition/<%= tuition.id %>" class="btn btn-sm btn-outline-danger rounded-pill">
                     <i class="bi bi-camera-video me-1"></i>Online Class
                   </a>
+                  <%# Member 4 (Features 15, 16): homework and monthly progress reports for this tuition %>
+                  <a href="/classes/homework/tuition/<%= tuition.id %>" class="btn btn-sm btn-outline-primary rounded-pill">
+                    <i class="bi bi-journal-check me-1"></i>Homework
+                  </a>
+                  <a href="/classes/progress" class="btn btn-sm btn-outline-primary rounded-pill">
+                    <i class="bi bi-file-earmark-bar-graph me-1"></i>Progress Report
+                  </a>
                   <% if (currentUser.role === 'student' && tuition.status === 'active') { %>
                     <a href="/tuitions/payments/pay/<%= tuition.id %>" class="btn btn-sm btn-primary rounded-pill px-3">
                       <i class="bi bi-credit-card me-1"></i>Pay Fee

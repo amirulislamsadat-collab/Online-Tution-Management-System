@@ -1,0 +1,151 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const fmt = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  // The value format of a date-time box: "2026-12-20T18:00" (local time)
+  const pad = (n) => String(n).padStart(2, '0');
+  const boxValue = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const now = new Date();
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 18, 0);
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <span class="badge rounded-pill <%= group.type === 'batch' ? 'badge-soft-primary' : 'badge-soft-success' %> mb-2"><%= group.label %></span>
+      <h2 class="fw-bold mb-1"><%= group.subject %>: Homework</h2>
+      <p class="text-muted small mb-0">
+        <%= group.classLevel %> &nbsp;|&nbsp; Tutor: <%= group.tutorName %> &nbsp;|&nbsp;
+        <%= group.studentCount %> student<%= group.studentCount === 1 ? '' : 's' %>
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <% if (group.isTutor && group.isOpen) { %>
+          <!-- Feature 15.1: the tutor gives homework -->
+          <div class="otms-card p-4 mb-3">
+            <h5 class="fw-bold mb-3">Give Homework</h5>
+            <form action="/classes/homework/<%= group.type %>/<%= group.id %>" method="POST" class="d-grid gap-2">
+              <label for="title" class="form-label small text-muted mb-0">Title</label>
+              <input type="text" id="title" name="title" maxlength="150" required class="form-control"
+                placeholder="Chapter 5 exercises" />
+              <label for="instructions" class="form-label small text-muted mb-0">Instructions</label>
+              <textarea id="instructions" name="instructions" rows="4" maxlength="5000" required class="form-control"
+                placeholder="What should the students do?"></textarea>
+              <div class="row g-2">
+                <div class="col-7">
+                  <label for="dueAt" class="form-label small text-muted mb-0">Due</label>
+                  <input type="datetime-local" id="dueAt" name="dueAt" required class="form-control"
+                    min="<%= boxValue(now) %>" value="<%= boxValue(tomorrow) %>" />
+                </div>
+                <div class="col-5">
+                  <label for="totalMarks" class="form-label small text-muted mb-0">Total marks</label>
+                  <input type="number" id="totalMarks" name="totalMarks" min="1" max="100" value="10" required class="form-control" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary rounded-pill mt-1">
+                <i class="bi bi-journal-plus me-1"></i>Give Homework
+              </button>
+            </form>
+          </div>
+        <% } else if (!group.isOpen) { %>
+          <div class="otms-card p-4 mb-3 text-center small text-muted">This tuition has ended. Its homework can still be viewed.</div>
+        <% } %>
+
+        <a href="<%= group.backUrl %>" class="btn btn-light border rounded-pill w-100">
+          Back to <%= group.type === 'batch' ? 'the Batch' : 'Active Tuitions' %>
+        </a>
+      </div>
+
+      <div class="col-lg-8">
+        <!-- Each student's record (a student sees only their own row) -->
+        <div class="otms-card p-4 mb-4">
+          <h5 class="fw-bold mb-3"><%= group.isTutor ? 'Homework by Student' : 'My Homework Record' %></h5>
+          <% if (group.students.length === 0) { %>
+            <p class="small text-muted mb-0">No students yet.</p>
+          <% } else { %>
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr class="small text-muted"><th>Student</th><th>Sent</th><th>Late</th><th>Missing</th><th>Average</th></tr>
+                </thead>
+                <tbody>
+                  <% group.students.forEach((s) => { %>
+                    <tr>
+                      <td><%= s.name %></td>
+                      <td><%= s.submitted %> of <%= s.given %></td>
+                      <td><%= s.late %></td>
+                      <td class="<%= s.missing ? 'text-danger fw-semibold' : '' %>"><%= s.missing %></td>
+                      <td>
+                        <% if (s.averagePercent === null) { %>
+                          <span class="small text-muted">No grades yet</span>
+                        <% } else { %>
+                          <span class="badge rounded-pill <%= s.averagePercent >= 75 ? 'badge-soft-success' : s.averagePercent >= 50 ? 'badge-soft-warning' : 'badge-soft-danger' %>">
+                            <%= s.averagePercent %>%
+                          </span>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Every homework, the latest due date first -->
+        <div class="otms-card p-4">
+          <h5 class="fw-bold mb-3">All Homework (<%= group.homework.length %>)</h5>
+          <% if (group.homework.length === 0) { %>
+            <p class="small text-muted mb-0">No homework yet.</p>
+          <% } else { %>
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr class="small text-muted"><th>Homework</th><th>Due</th><th><%= group.isTutor ? 'Answers' : 'Me' %></th></tr>
+                </thead>
+                <tbody>
+                  <% group.homework.forEach((h) => { %>
+                    <tr>
+                      <td>
+                        <a href="/classes/homework/<%= h.id %>" class="fw-semibold text-decoration-none"><%= h.title %></a>
+                        <div class="small text-muted"><%= h.totalMarks %> marks</div>
+                      </td>
+                      <td class="small text-nowrap <%= h.isPastDue ? 'text-muted' : 'text-primary fw-semibold' %>"><%= fmt(h.dueAt) %></td>
+                      <td class="small">
+                        <% if (group.isTutor) { %>
+                          <strong><%= h.submittedCount %> of <%= h.expectedCount %></strong> sent
+                          <% if (h.lateCount) { %><span class="text-warning">(<%= h.lateCount %> late)</span><% } %>
+                          <div class="text-muted">
+                            <%= h.gradedCount %> graded<%= h.averageMark !== null ? ', average ' + h.averageMark + ' / ' + h.totalMarks : '' %>
+                          </div>
+                        <% } else if (h.mine && h.mine.mark !== null) { %>
+                          <span class="badge rounded-pill badge-soft-success"><%= h.mine.mark %> / <%= h.totalMarks %></span>
+                          <% if (h.mine.isLate) { %><span class="badge rounded-pill badge-soft-warning">Late</span><% } %>
+                        <% } else if (h.mine) { %>
+                          <span class="badge rounded-pill badge-soft-primary">Sent</span>
+                          <% if (h.mine.isLate) { %><span class="badge rounded-pill badge-soft-warning">Late</span><% } %>
+                        <% } else if (!h.countsForMe) { %>
+                          <span class="text-muted">Before you joined</span>
+                        <% } else if (h.isPastDue) { %>
+                          <span class="badge rounded-pill badge-soft-danger">Missing</span>
+                        <% } else { %>
+                          <span class="text-muted">To do</span>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
