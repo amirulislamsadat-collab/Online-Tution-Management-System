@@ -23,6 +23,8 @@ const reviewRoutes = require('./modules/trust/routes/reviewRoutes');
 const tutorListingRoutes = require('./modules/trust/routes/tutorListingRoutes');
 const batchRoutes = require('./modules/classes/routes/batchRoutes');
 const liveClassRoutes = require('./modules/classes/routes/liveClassRoutes');
+const homeworkRoutes = require('./modules/classes/routes/homeworkRoutes');
+const progressReportRoutes = require('./modules/classes/routes/progressReportRoutes');
 const tutorMapRoutes = require('./modules/discovery/routes/tutorMapRoutes');
 const matchRoutes = require('./modules/discovery/routes/matchRoutes');
 const scheduleRoutes = require('./modules/discovery/routes/scheduleRoutes');
@@ -146,6 +148,12 @@ app.use('/api/classes/batches', batchRoutes);
 // Member 4 Module 2: Online Live Class & Attendance (Web + REST API)
 app.use('/classes/live', liveClassRoutes);
 app.use('/api/classes/live', liveClassRoutes);
+
+// Member 4 Module 3: Homework Assignment & Grading (Feature 15) and Monthly Progress Report (Feature 16)
+app.use('/classes/homework', homeworkRoutes);
+app.use('/api/classes/homework', homeworkRoutes);
+app.use('/classes/progress', progressReportRoutes);
+app.use('/api/classes/progress', progressReportRoutes);
 
 // 404 Handler
 app.use((req, res) => {
