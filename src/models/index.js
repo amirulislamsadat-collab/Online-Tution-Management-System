@@ -4,6 +4,8 @@ const TuitionPost = require('../modules/tuition/models/TuitionPost');
 const TuitionApplication = require('../modules/tuition/models/TuitionApplication');
 const ActiveTuition = require('../modules/tuition/models/ActiveTuition');
 const TuitionPayment = require('../modules/tuition/models/TuitionPayment');
+const TuitionDue = require('../modules/tuition/models/TuitionDue');
+const TuitionChangeRequest = require('../modules/tuition/models/TuitionChangeRequest');
 const TrialSlot = require('../modules/discovery/models/TrialSlot');
 const TrialBooking = require('../modules/discovery/models/TrialBooking');
 const Conversation = require('../modules/trust/models/Conversation');
@@ -108,6 +110,73 @@ TuitionPayment.belongsTo(User, {
   as: 'tutor',
 });
 
+// Member 2 Module 3: Monthly Dues & Email Reminders (Feature 7)
+ActiveTuition.hasMany(TuitionDue, {
+  foreignKey: 'tuitionId',
+  as: 'dues',
+  onDelete: 'CASCADE',
+});
+TuitionDue.belongsTo(ActiveTuition, {
+  foreignKey: 'tuitionId',
+  as: 'tuition',
+});
+
+User.hasMany(TuitionDue, {
+  foreignKey: 'studentId',
+  as: 'studentDues',
+});
+TuitionDue.belongsTo(User, {
+  foreignKey: 'studentId',
+  as: 'student',
+});
+
+User.hasMany(TuitionDue, {
+  foreignKey: 'tutorId',
+  as: 'tutorDues',
+});
+TuitionDue.belongsTo(User, {
+  foreignKey: 'tutorId',
+  as: 'tutor',
+});
+
+TuitionPayment.hasOne(TuitionDue, {
+  foreignKey: 'paymentId',
+  as: 'due',
+});
+TuitionDue.belongsTo(TuitionPayment, {
+  foreignKey: 'paymentId',
+  as: 'payment',
+});
+
+// Member 2 Module 3: Tuition Change & End Requests (Feature 8)
+ActiveTuition.hasMany(TuitionChangeRequest, {
+  foreignKey: 'tuitionId',
+  as: 'changeRequests',
+  onDelete: 'CASCADE',
+});
+TuitionChangeRequest.belongsTo(ActiveTuition, {
+  foreignKey: 'tuitionId',
+  as: 'tuition',
+});
+
+User.hasMany(TuitionChangeRequest, {
+  foreignKey: 'requesterId',
+  as: 'tuitionRequestsSent',
+});
+TuitionChangeRequest.belongsTo(User, {
+  foreignKey: 'requesterId',
+  as: 'requester',
+});
+
+User.hasMany(TuitionChangeRequest, {
+  foreignKey: 'responderId',
+  as: 'tuitionRequestsReceived',
+});
+TuitionChangeRequest.belongsTo(User, {
+  foreignKey: 'responderId',
+  as: 'responder',
+});
+
 // Member 1 Module 1: Trial Class Booking
 User.hasMany(TrialSlot, { foreignKey: 'tutorId', as: 'trialSlots' });
 TrialSlot.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
@@ -190,6 +259,8 @@ module.exports = {
   TuitionApplication,
   ActiveTuition,
   TuitionPayment,
+  TuitionDue,
+  TuitionChangeRequest,
   TrialSlot,
   TrialBooking,
   Conversation,

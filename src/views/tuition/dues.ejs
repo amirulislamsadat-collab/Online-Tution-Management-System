@@ -1,0 +1,251 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Monthly Dues &amp; Email Reminders</h2>
+        <p class="text-muted small mb-0">
+          Automatic monthly tuition dues with Brevo transactional email notifications for new dues, overdue notices, and confirmed payments.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/tuitions/active" class="btn btn-outline-secondary rounded-pill px-3">
+          <i class="bi bi-journal-check me-1"></i>Active Tuitions
+        </a>
+        <% if (currentUser.role === 'tutor') { %>
+          <a href="/tuitions/earnings" class="btn btn-outline-success rounded-pill px-3">
+            <i class="bi bi-graph-up-arrow me-1"></i>Earnings Summary
+          </a>
+        <% } %>
+        <a href="/tuitions/requests" class="btn btn-outline-primary rounded-pill px-3">
+          <i class="bi bi-arrow-left-right me-1"></i>Change Requests
+        </a>
+        <a href="/tuitions/payments/history" class="btn btn-outline-primary rounded-pill px-3">
+          <i class="bi bi-receipt me-1"></i>Payment History
+        </a>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="stat-card d-flex align-items-center gap-3">
+          <span class="stat-icon badge-soft-warning"><i class="bi bi-hourglass-split"></i></span>
+          <div>
+            <div class="fs-4 fw-bold text-warning-emphasis">&#2547;<%= Number(summary.dueAmount).toLocaleString() %></div>
+            <div class="text-muted small">Upcoming / Due (<%= summary.dueCount %>)</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card d-flex align-items-center gap-3">
+          <span class="stat-icon badge-soft-danger"><i class="bi bi-exclamation-octagon"></i></span>
+          <div>
+            <div class="fs-4 fw-bold text-danger">&#2547;<%= Number(summary.overdueAmount).toLocaleString() %></div>
+            <div class="text-muted small">Overdue (<%= summary.overdueCount %>)</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card d-flex align-items-center gap-3">
+          <span class="stat-icon badge-soft-success"><i class="bi bi-check2-circle"></i></span>
+          <div>
+            <div class="fs-4 fw-bold text-success">&#2547;<%= Number(summary.paidAmount).toLocaleString() %></div>
+            <div class="text-muted small">Paid (<%= summary.paidCount %>)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters & Sync Controls -->
+    <div class="otms-card p-3 p-md-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <form method="GET" action="/tuitions/dues" class="d-flex flex-wrap align-items-end gap-2">
+          <div>
+            <label for="filterMonth" class="form-label small fw-semibold mb-1">Month</label>
+            <input
+              type="month"
+              id="filterMonth"
+              name="month"
+              class="form-control form-control-sm"
+              value="<%= filters.month %>"
+            />
+          </div>
+          <div>
+            <label for="filterStatus" class="form-label small fw-semibold mb-1">Status</label>
+            <select id="filterStatus" name="status" class="form-select form-select-sm">
+              <option value="" <%= !filters.status ? 'selected' : '' %>>All</option>
+              <option value="due" <%= filters.status === 'due' ? 'selected' : '' %>>Due</option>
+              <option value="overdue" <%= filters.status === 'overdue' ? 'selected' : '' %>>Overdue</option>
+              <option value="paid" <%= filters.status === 'paid' ? 'selected' : '' %>>Paid</option>
+            </select>
+          </div>
+          <% if (filters.tuitionId) { %>
+            <input type="hidden" name="tuitionId" value="<%= filters.tuitionId %>" />
+          <% } %>
+          <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Filter</button>
+          <a href="/tuitions/dues" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Reset</a>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2">
+          <form method="POST" action="/tuitions/dues/sync" class="m-0">
+            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+              <i class="bi bi-arrow-repeat me-1"></i>Refresh Monthly Dues
+            </button>
+          </form>
+          <% if (currentUser.role === 'tutor') { %>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+              data-bs-toggle="collapse"
+              data-bs-target="#customSyncCollapse"
+              aria-expanded="false"
+            >
+              <i class="bi bi-calendar-event me-1"></i>Check / Generate by Date
+            </button>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (currentUser.role === 'tutor') { %>
+        <div class="collapse mt-3 pt-3 border-top" id="customSyncCollapse">
+          <form method="POST" action="/tuitions/dues/sync" class="row g-2 align-items-end">
+            <div class="col-sm-4">
+              <label for="syncBillingMonth" class="form-label small fw-semibold mb-1">Target Billing Month</label>
+              <input
+                type="month"
+                id="syncBillingMonth"
+                name="billingMonth"
+                class="form-control form-control-sm"
+                value="<%= currentMonth %>"
+              />
+            </div>
+            <div class="col-sm-4">
+              <label for="syncAsOfDate" class="form-label small fw-semibold mb-1">Check Overdue As Of Date</label>
+              <input
+                type="date"
+                id="syncAsOfDate"
+                name="asOfDate"
+                class="form-control form-control-sm"
+                value="<%= new Date().toISOString().slice(0, 10) %>"
+              />
+            </div>
+            <div class="col-sm-4">
+              <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 w-100">
+                <i class="bi bi-envelope-check me-1"></i>Generate Dues &amp; Send Brevo Alerts
+              </button>
+            </div>
+            <div class="col-12">
+              <div class="form-text">
+                Creates dues for active tuitions for the selected month and marks any unpaid dues with due date before the chosen date as overdue (sending Brevo emails once per status).
+              </div>
+            </div>
+          </form>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Dues Table -->
+    <% if (dues.length === 0) { %>
+      <div class="otms-card p-5 text-center">
+        <i class="bi bi-calendar-check fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No monthly dues found</h5>
+        <p class="text-muted small mb-3">
+          Monthly dues are created automatically for every active tuition at the start of each month.
+        </p>
+        <a href="/tuitions/active" class="btn btn-primary rounded-pill px-4">Go to Active Tuitions</a>
+      </div>
+    <% } else { %>
+      <div class="otms-card p-0 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted">
+              <tr>
+                <th class="ps-4">Tuition</th>
+                <th><%= currentUser.role === 'tutor' ? 'Student' : 'Tutor' %></th>
+                <th>Month</th>
+                <th>Due Date</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Email Alerts (Brevo)</th>
+                <th class="pe-4 text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody class="small">
+              <% dues.forEach((d) => { %>
+                <tr>
+                  <td class="ps-4">
+                    <div class="fw-semibold"><%= d.tuition ? d.tuition.subject : 'Tuition' %></div>
+                    <% if (d.tuition) { %>
+                      <div class="text-muted" style="font-size: 0.78rem;"><%= d.tuition.classLevel %></div>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (currentUser.role === 'tutor') { %>
+                      <%= d.student ? d.student.name : 'Student' %>
+                    <% } else { %>
+                      <%= d.tutor ? d.tutor.name : 'Tutor' %>
+                    <% } %>
+                  </td>
+                  <td class="fw-semibold"><%= d.billingMonth %></td>
+                  <td><%= d.dueDate %></td>
+                  <td class="fw-bold text-primary">&#2547;<%= Number(d.amount).toLocaleString() %></td>
+                  <td>
+                    <% if (d.status === 'paid') { %>
+                      <span class="badge rounded-pill badge-soft-success">Paid</span>
+                    <% } else if (d.status === 'overdue') { %>
+                      <span class="badge rounded-pill badge-soft-danger">Overdue</span>
+                    <% } else { %>
+                      <span class="badge rounded-pill badge-soft-warning">Due</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-column gap-1" style="font-size: 0.75rem;">
+                      <% if (d.dueEmailSentAt) { %>
+                        <span class="text-success"><i class="bi bi-check2 me-1"></i>Due notice sent</span>
+                      <% } %>
+                      <% if (d.overdueEmailSentAt) { %>
+                        <span class="text-danger"><i class="bi bi-check2 me-1"></i>Overdue notice sent</span>
+                      <% } %>
+                      <% if (d.tutorPaidEmailSentAt) { %>
+                        <span class="text-primary"><i class="bi bi-check2 me-1"></i>Receipt sent to tutor</span>
+                      <% } %>
+                      <% if (!d.dueEmailSentAt && !d.overdueEmailSentAt && !d.tutorPaidEmailSentAt) { %>
+                        <span class="text-muted">Pending / Not sent</span>
+                      <% } %>
+                    </div>
+                  </td>
+                  <td class="pe-4 text-end">
+                    <% if (d.status === 'paid') { %>
+                      <a href="/tuitions/payments/history?tuitionId=<%= d.tuitionId %>" class="btn btn-sm btn-outline-secondary rounded-pill">
+                        <%= d.payment ? 'Receipt' : 'Paid' %>
+                      </a>
+                    <% } else if (currentUser.role === 'student') { %>
+                      <a
+                        href="/tuitions/payments/pay/<%= d.tuitionId %>?month=<%= d.billingMonth %>"
+                        class="btn btn-sm <%= d.status === 'overdue' ? 'btn-danger' : 'btn-primary' %> rounded-pill px-3"
+                      >
+                        <i class="bi bi-credit-card me-1"></i>Pay Now
+                      </a>
+                    <% } else { %>
+                      <form method="POST" action="/tuitions/dues/<%= d.id %>/remind" class="m-0 d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                          <i class="bi bi-envelope me-1"></i>Send Reminder
+                        </button>
+                      </form>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

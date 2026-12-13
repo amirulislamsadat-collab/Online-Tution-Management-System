@@ -5,7 +5,10 @@ const {
   TuitionPost,
   TuitionApplication,
   ActiveTuition,
+  TuitionDue,
+  TuitionChangeRequest,
 } = require('../../../models');
+const { ensureDueForTuition, syncMonthlyDues, formatMonth } = require('../helpers/duesHelper');
 
 const wantsJson = (req) =>
   req.originalUrl.startsWith('/api/') ||
@@ -178,6 +181,13 @@ exports.acceptApplication = async (req, res) => {
 
     await t.commit();
 
+    // Member 2 Module 3 (Features 7.1 & 7.2): create initial monthly due & email student
+    try {
+      await ensureDueForTuition(activeTuition.id);
+    } catch (dueErr) {
+      console.error('Initial monthly due creation error:', dueErr.message);
+    }
+
     if (wantsJson(req)) {
       return res.json({
         success: true,
@@ -252,6 +262,31 @@ exports.listActiveTuitions = async (req, res) => {
       order: [['createdAt', 'DESC']],
     });
 
+    const tuitionIds = activeTuitions.map((t) => t.id);
+    const currentMonth = formatMonth(new Date());
+    const currentDuesByTuition = {};
+    const pendingRequestsByTuition = {};
+
+    if (tuitionIds.length > 0) {
+      await syncMonthlyDues({ tuitionIds, sendEmails: true });
+
+      const [dues, pendingRequests] = await Promise.all([
+        TuitionDue.findAll({
+          where: { tuitionId: { [Op.in]: tuitionIds }, billingMonth: currentMonth },
+        }),
+        TuitionChangeRequest.findAll({
+          where: { tuitionId: { [Op.in]: tuitionIds }, status: 'pending' },
+        }),
+      ]);
+
+      dues.forEach((d) => {
+        currentDuesByTuition[d.tuitionId] = d;
+      });
+      pendingRequests.forEach((r) => {
+        pendingRequestsByTuition[r.tuitionId] = r;
+      });
+    }
+
     if (wantsJson(req)) {
       return res.json({ success: true, data: activeTuitions });
     }
@@ -259,6 +294,9 @@ exports.listActiveTuitions = async (req, res) => {
     return res.render('tuition/active-tuitions', {
       title: 'Active Tuitions | OTMS',
       activeTuitions,
+      currentMonth,
+      currentDuesByTuition,
+      pendingRequestsByTuition,
     });
   } catch (err) {
     console.error('Active tuitions error:', err);

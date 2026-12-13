@@ -14,9 +14,14 @@
           Secure online payment powered by SSLCommerz (Sandbox Mode).
         </p>
       </div>
-      <a href="/tuitions/payments/history?tuitionId=<%= tuition.id %>" class="btn btn-outline-primary rounded-pill px-3">
-        <i class="bi bi-receipt me-1"></i>Payment History
-      </a>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/tuitions/dues?tuitionId=<%= tuition.id %>" class="btn btn-outline-secondary rounded-pill px-3">
+          <i class="bi bi-calendar-check me-1"></i>Monthly Dues
+        </a>
+        <a href="/tuitions/payments/history?tuitionId=<%= tuition.id %>" class="btn btn-outline-primary rounded-pill px-3">
+          <i class="bi bi-receipt me-1"></i>Payment History
+        </a>
+      </div>
     </div>
 
     <div class="row g-4">
@@ -70,10 +75,20 @@
                 <i class="bi bi-check-circle-fill"></i>
                 <span>The selected month (<strong><%= selectedMonth %></strong>) is already paid. Choose another month if paying in advance.</span>
               </div>
+            <% } else if (typeof selectedDue !== 'undefined' && selectedDue) { %>
+              <div class="alert <%= selectedDue.status === 'overdue' ? 'alert-danger' : 'alert-warning' %> d-flex align-items-center gap-2 py-2 small" role="alert">
+                <i class="bi <%= selectedDue.status === 'overdue' ? 'bi-exclamation-triangle-fill' : 'bi-calendar-event' %>"></i>
+                <span>
+                  Monthly due for <strong><%= selectedDue.billingMonth %></strong>:
+                  <strong>&#2547;<%= Number(selectedDue.amount).toLocaleString() %></strong>
+                  (Due date: <%= selectedDue.dueDate %> &mdash; <span class="text-capitalize fw-semibold"><%= selectedDue.status %></span>)
+                </span>
+              </div>
             <% } %>
 
+            <% const payableAmount = (typeof selectedDue !== 'undefined' && selectedDue && selectedDue.status !== 'paid') ? Number(selectedDue.amount) : Number(tuition.monthlyFee); %>
             <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold w-100 py-2">
-              <i class="bi bi-shield-lock me-2"></i>Proceed to SSLCommerz (&#2547;<%= Number(tuition.monthlyFee).toLocaleString() %>)
+              <i class="bi bi-shield-lock me-2"></i>Proceed to SSLCommerz (&#2547;<%= payableAmount.toLocaleString() %>)
             </button>
           </form>
         </div>

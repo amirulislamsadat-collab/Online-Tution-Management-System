@@ -1,0 +1,188 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-3">
+      <a href="/tuitions/active" class="text-decoration-none small text-muted">
+        <i class="bi bi-arrow-left me-1"></i>Back to Active Tuitions
+      </a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="otms-card p-4">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+              <span class="badge rounded-pill <%= tuition.status === 'active' ? 'badge-soft-success' : 'badge-soft-secondary' %> text-capitalize mb-2">
+                <%= tuition.status %>
+              </span>
+              <h3 class="fw-bold mb-1"><%= tuition.subject %></h3>
+              <p class="text-muted small mb-0">
+                <%= tuition.classLevel %> &bull; <%= tuition.daysPerWeek %> days/week &bull; &#2547;<%= Number(tuition.monthlyFee).toLocaleString() %>/mo
+              </p>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-3 bg-light small mb-4">
+            <div class="row g-2">
+              <div class="col-6">
+                <div class="text-muted">Student</div>
+                <div class="fw-semibold"><%= tuition.student ? tuition.student.name : 'Student' %></div>
+              </div>
+              <div class="col-6">
+                <div class="text-muted">Tutor</div>
+                <div class="fw-semibold"><%= tuition.tutor ? tuition.tutor.name : 'Tutor' %></div>
+              </div>
+            </div>
+          </div>
+
+          <% if (tuition.status !== 'active') { %>
+            <div class="alert alert-secondary small mb-0">
+              This tuition has ended, so no new change or end requests can be submitted.
+            </div>
+          <% } else if (pendingRequest) { %>
+            <div class="alert alert-warning small">
+              <strong>Pending request already exists.</strong>
+              Only one pending request is allowed per tuition at a time.
+              <a href="/tuitions/requests?tuitionId=<%= tuition.id %>" class="alert-link ms-1">Manage pending request</a>
+            </div>
+          <% } else { %>
+            <form method="POST" action="/tuitions/requests/<%= tuition.id %>">
+              <div class="mb-3">
+                <label class="form-label fw-semibold small">Request Type *</label>
+                <div class="d-flex gap-3">
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="requestType" id="typeChange" value="change" checked />
+                    <label class="form-check-label small fw-semibold" for="typeChange">Change Monthly Fee / Days</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="requestType" id="typeEnd" value="end" />
+                    <label class="form-check-label small fw-semibold text-danger" for="typeEnd">End Tuition</label>
+                  </div>
+                </div>
+              </div>
+
+              <div id="changeFieldsGroup" class="row g-3 mb-3">
+                <div class="col-sm-6">
+                  <label for="proposedMonthlyFee" class="form-label fw-semibold small">New Monthly Fee (BDT)</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    id="proposedMonthlyFee"
+                    name="proposedMonthlyFee"
+                    min="0"
+                    step="50"
+                    placeholder="Current: <%= Number(tuition.monthlyFee) %>"
+                  />
+                  <div class="form-text">Leave blank to keep &#2547;<%= Number(tuition.monthlyFee).toLocaleString() %>. New fee applies to future dues.</div>
+                </div>
+                <div class="col-sm-6">
+                  <label for="proposedDaysPerWeek" class="form-label fw-semibold small">New Days per Week</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    id="proposedDaysPerWeek"
+                    name="proposedDaysPerWeek"
+                    min="1"
+                    max="7"
+                    placeholder="Current: <%= tuition.daysPerWeek %>"
+                  />
+                  <div class="form-text">Leave blank to keep <%= tuition.daysPerWeek %> days/week.</div>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label for="reason" class="form-label fw-semibold small">Reason *</label>
+                <textarea
+                  class="form-control"
+                  id="reason"
+                  name="reason"
+                  rows="3"
+                  required
+                  minlength="3"
+                  maxlength="1000"
+                  placeholder="Explain why you want to change the tuition terms or end the tuition..."
+                ></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold w-100">
+                <i class="bi bi-send me-1"></i>Submit Request for Approval
+              </button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="otms-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Request History for This Tuition</h5>
+            <a href="/tuitions/requests" class="small text-decoration-none fw-semibold">All Requests</a>
+          </div>
+
+          <% if (history.length === 0) { %>
+            <p class="text-muted small mb-0">No change or end requests have been made for this tuition yet.</p>
+          <% } else { %>
+            <div class="d-flex flex-column gap-3">
+              <% history.forEach((r) => { %>
+                <div class="p-3 rounded-3 border bg-light small">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold">
+                      <%= r.requestType === 'end' ? 'End Tuition' : 'Change Terms' %>
+                      &bull; by <%= r.requester ? r.requester.name : 'User' %>
+                    </span>
+                    <% if (r.status === 'approved') { %>
+                      <span class="badge rounded-pill badge-soft-success">Approved</span>
+                    <% } else if (r.status === 'pending') { %>
+                      <span class="badge rounded-pill badge-soft-warning">Pending</span>
+                    <% } else if (r.status === 'rejected') { %>
+                      <span class="badge rounded-pill badge-soft-danger">Rejected</span>
+                    <% } else { %>
+                      <span class="badge rounded-pill badge-soft-secondary">Cancelled</span>
+                    <% } %>
+                  </div>
+                  <% if (r.requestType === 'change') { %>
+                    <div class="text-muted">
+                      <% if (r.proposedMonthlyFee !== null) { %>
+                        Fee: &#2547;<%= Number(r.previousMonthlyFee).toLocaleString() %> &rarr; <strong>&#2547;<%= Number(r.proposedMonthlyFee).toLocaleString() %></strong>
+                      <% } %>
+                      <% if (r.proposedDaysPerWeek !== null) { %>
+                        <span class="ms-2">Days: <%= r.previousDaysPerWeek %> &rarr; <strong><%= r.proposedDaysPerWeek %>/wk</strong></span>
+                      <% } %>
+                    </div>
+                  <% } %>
+                  <div class="mt-1"><strong>Reason:</strong> <%= r.reason %></div>
+                  <% if (r.responseNote) { %>
+                    <div class="mt-1 text-muted"><strong>Response:</strong> <%= r.responseNote %></div>
+                  <% } %>
+                  <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                    Submitted <%= new Date(r.createdAt).toLocaleString() %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  (function () {
+    const typeChange = document.getElementById('typeChange');
+    const typeEnd = document.getElementById('typeEnd');
+    const changeGroup = document.getElementById('changeFieldsGroup');
+    if (!typeChange || !typeEnd || !changeGroup) return;
+
+    const toggleFields = () => {
+      changeGroup.style.display = typeEnd.checked ? 'none' : '';
+    };
+    typeChange.addEventListener('change', toggleFields);
+    typeEnd.addEventListener('change', toggleFields);
+  })();
+</script>
+
+<%- include('../partials/footer') %>

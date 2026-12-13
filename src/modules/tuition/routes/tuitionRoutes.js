@@ -3,6 +3,8 @@ const router = express.Router();
 const postController = require('../controllers/tuitionPostController');
 const appController = require('../controllers/applicationController');
 const paymentRoutes = require('./paymentRoutes');
+const duesRoutes = require('./duesRoutes');
+const changeRequestRoutes = require('./changeRequestRoutes');
 const { ensureAuthenticated, requireRole } = require('../../../middlewares/authMiddleware');
 // Member 3 (Feature 9.3): stop applications between users who have blocked each other
 const blockGuard = require('../../trust/middlewares/blockGuard');
@@ -47,5 +49,9 @@ router.get(
 
 // Member 2 Module 2: Online Fee Payment (Features 6.1 & 6.2)
 router.use('/payments', paymentRoutes);
+
+// Member 2 Module 3: Monthly Dues, Email Reminders, Earnings & Change Requests (Features 7 & 8)
+router.use('/', duesRoutes);
+router.use('/requests', changeRequestRoutes);
 
 module.exports = router;

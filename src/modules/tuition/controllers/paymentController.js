@@ -1,5 +1,6 @@
-const { ActiveTuition, TuitionPayment, User } = require('../../../models');
+const { ActiveTuition, TuitionPayment, TuitionDue, User } = require('../../../models');
 const sslcommerzService = require('../../../services/sslcommerzService');
+const { markDuePaidFromPayment, syncMonthlyDues } = require('../helpers/duesHelper');
 
 const wantsJson = (req) =>
   req.originalUrl.startsWith('/api/') ||
@@ -66,6 +67,14 @@ const confirmAndMarkPaid = async (payment, valId) => {
   });
 
   await payment.save();
+
+  // Member 2 Module 3 (Features 7.1 & 7.2): mark matching monthly due as paid & email tutor via Brevo
+  try {
+    await markDuePaidFromPayment(payment);
+  } catch (dueErr) {
+    console.error('Post-payment due/email sync error:', dueErr.message);
+  }
+
   return { confirmed: true, alreadyPaid: false };
 };
 
@@ -90,10 +99,18 @@ exports.showPayForm = async (req, res) => {
       return res.redirect('/tuitions/active');
     }
 
-    const payments = await TuitionPayment.findAll({
-      where: { tuitionId: tuition.id },
-      order: [['createdAt', 'DESC']],
-    });
+    await syncMonthlyDues({ tuitionIds: [tuition.id], sendEmails: true });
+
+    const [payments, dues] = await Promise.all([
+      TuitionPayment.findAll({
+        where: { tuitionId: tuition.id },
+        order: [['createdAt', 'DESC']],
+      }),
+      TuitionDue.findAll({
+        where: { tuitionId: tuition.id },
+        order: [['billingMonth', 'DESC']],
+      }),
+    ]);
 
     const paidMonths = payments
       .filter((p) => p.status === 'paid')
@@ -104,10 +121,14 @@ exports.showPayForm = async (req, res) => {
         ? req.query.month
         : getCurrentMonth();
 
+    const selectedDue = dues.find((d) => d.billingMonth === selectedMonth) || null;
+
     return res.render('tuition/pay-fee', {
       title: `Pay Monthly Fee | OTMS`,
       tuition,
       payments,
+      dues,
+      selectedDue,
       paidMonths,
       selectedMonth,
     });
@@ -154,7 +175,13 @@ exports.initiatePayment = async (req, res) => {
       return res.redirect(`/tuitions/payments/pay/${tuition.id}`);
     }
 
-    const amount = Number(tuition.monthlyFee);
+    const existingDue = await TuitionDue.findOne({
+      where: { tuitionId: tuition.id, billingMonth },
+    });
+    const amount =
+      existingDue && existingDue.status !== 'paid'
+        ? Number(existingDue.amount)
+        : Number(tuition.monthlyFee);
     if (!Number.isFinite(amount) || amount <= 0) {
       if (wantsJson(req)) {
         return res.status(400).json({ success: false, message: 'Invalid monthly fee amount.' });
