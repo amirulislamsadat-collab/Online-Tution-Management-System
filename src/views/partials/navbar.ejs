@@ -90,6 +90,8 @@
                   { href: '/classes/batches/mine', label: 'My Batches', icon: 'bi-collection' },
                   { href: '/discovery/schedule', label: 'Class Schedule', icon: 'bi-calendar-week' },
                   { href: '/classes/live', label: 'Live Classes', icon: 'bi-camera-video', prefix: true },
+                  { href: '/classes/homework', label: 'Homework', icon: 'bi-journal-check', prefix: true },
+                  { href: '/classes/progress', label: 'Progress Reports', icon: 'bi-file-earmark-bar-graph', prefix: true },
                   { href: '/reviews', label: 'My Reviews', icon: 'bi-star', prefix: true },
                 ]
               : currentUser.role === 'tutor'
@@ -101,6 +103,8 @@
                     { href: '/classes/batches/mine', label: 'My Batches', icon: 'bi-collection' },
                     { href: '/discovery/schedule', label: 'Class Schedule', icon: 'bi-calendar-week' },
                     { href: '/classes/live', label: 'Live Classes', icon: 'bi-camera-video', prefix: true },
+                    { href: '/classes/homework', label: 'Homework', icon: 'bi-journal-check', prefix: true },
+                    { href: '/classes/progress', label: 'Progress Reports', icon: 'bi-file-earmark-bar-graph', prefix: true },
                   ]
                 : [];
             const isHere = (l) => (l.prefix ? currentPath.startsWith(l.href) : currentPath === l.href);
