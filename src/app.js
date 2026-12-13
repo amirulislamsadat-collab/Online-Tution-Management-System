@@ -16,8 +16,15 @@ const trialRoutes = require('./modules/discovery/routes/trialRoutes');
 const messageRoutes = require('./modules/trust/routes/messageRoutes');
 const blockRoutes = require('./modules/trust/routes/blockRoutes');
 const unreadMessages = require('./modules/trust/middlewares/unreadMessages');
+const verificationRoutes = require('./modules/trust/routes/verificationRoutes');
+const verificationLocals = require('./modules/trust/middlewares/verificationLocals');
+const reportRoutes = require('./modules/trust/routes/reportRoutes');
+const reviewRoutes = require('./modules/trust/routes/reviewRoutes');
+const tutorListingRoutes = require('./modules/trust/routes/tutorListingRoutes');
 const batchRoutes = require('./modules/classes/routes/batchRoutes');
+const liveClassRoutes = require('./modules/classes/routes/liveClassRoutes');
 const tutorMapRoutes = require('./modules/discovery/routes/tutorMapRoutes');
+const matchRoutes = require('./modules/discovery/routes/matchRoutes');
 
 const app = express();
 
@@ -84,6 +91,9 @@ app.use(async (req, res, next) => {
 // Member 3: unread message badge for the navbar
 app.use(unreadMessages);
 
+// Member 3 (Feature 10.3): verification status for the dashboard banner and navbar
+app.use(verificationLocals);
+
 // Common & Feature Module Routes
 app.use('/', dashboardRoutes);
 app.use('/auth', authRoutes);
@@ -102,15 +112,35 @@ app.use('/api/discovery/trials', trialRoutes);
 app.use('/discovery/tutors', tutorMapRoutes);
 app.use('/api/discovery/tutors', tutorMapRoutes);
 
+// Member 1 Module 3: Tutor Match Score (Web + REST API)
+app.use('/discovery/match', matchRoutes);
+app.use('/api/discovery/match', matchRoutes);
+
 // Member 3 Module 1: Private Messaging & Blocking (Web + REST API)
 app.use('/messages', messageRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/blocks', blockRoutes);
 app.use('/api/blocks', blockRoutes);
 
+// Member 3 Module 2: Account Verification & Access Control (Web + REST API)
+app.use('/verification', verificationRoutes);
+app.use('/api/verification', verificationRoutes);
+
+// Member 3 Module 3: Report & Auto-Hide (Feature 11) and Rating, Review & Trust Score (Feature 12)
+app.use('/reports', reportRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/reviews', reviewRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/tutors', tutorListingRoutes);
+app.use('/api/tutors', tutorListingRoutes);
+
 // Member 4 Module 1: Group Batch with Waitlist (Web + REST API)
 app.use('/classes/batches', batchRoutes);
 app.use('/api/classes/batches', batchRoutes);
+
+// Member 4 Module 2: Online Live Class & Attendance (Web + REST API)
+app.use('/classes/live', liveClassRoutes);
+app.use('/api/classes/live', liveClassRoutes);
 
 // 404 Handler
 app.use((req, res) => {

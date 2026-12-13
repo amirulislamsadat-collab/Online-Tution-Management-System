@@ -32,6 +32,12 @@
               <%= peer.name %>
               <span class="badge rounded-pill badge-soft-secondary text-capitalize fw-normal align-middle"><%= peer.role %></span>
             </div>
+            <% if (peer.role === 'tutor') { %>
+              <!-- Member 3 (Feature 12.2): the tutor's listing with reviews and trust score -->
+              <a href="/tutors/<%= peer.id %>" class="small text-decoration-none">
+                <i class="bi bi-shield-check me-1"></i>View listing &amp; trust score
+              </a>
+            <% } %>
           </div>
         </div>
 
@@ -68,10 +74,20 @@
              if (day !== prevDay) { prevDay = day; %>
           <div class="chat-day text-center small text-muted my-3" data-day="<%= day %>"><span><%= day %></span></div>
         <% } %>
-          <div class="chat-row <%= m.mine ? 'mine' : 'theirs' %>" data-id="<%= m.id %>">
+          <div class="chat-row <%= m.mine ? 'mine' : 'theirs' %> <%= m.hidden ? 'is-hidden' : '' %>" data-id="<%= m.id %>">
             <div class="chat-bubble">
-              <div class="chat-text"><%= m.body %></div>
+              <div class="chat-text"><% if (m.hidden && !m.mine) { %><i class="bi bi-eye-slash me-1"></i><% } %><%= m.body %></div>
               <div class="chat-meta"><%= fmtTime(m.createdAt) %><% if (m.mine) { %> &bull; <%= m.readAt ? 'Seen' : 'Sent' %><% } %></div>
+              <%# Member 3 (Feature 11): report a message once; the sender sees when it is hidden %>
+              <% if (m.mine && m.hidden) { %>
+                <a href="/reports/about-me" class="chat-flag chat-flag-hidden"><i class="bi bi-eye-slash me-1"></i>Hidden after reports &middot; see reasons</a>
+              <% } else if (!m.mine && !m.hidden) { %>
+                <% if (m.reportedByMe) { %>
+                  <span class="chat-flag"><i class="bi bi-flag-fill me-1"></i>Reported</span>
+                <% } else { %>
+                  <a href="/reports/new?type=message&id=<%= m.id %>&returnTo=<%= encodeURIComponent('/messages/' + m.conversationId) %>" class="chat-flag chat-report-link"><i class="bi bi-flag me-1"></i>Report</a>
+                <% } %>
+              <% } %>
             </div>
           </div>
         <% }) %>
@@ -99,5 +115,6 @@
   </div>
 </main>
 
+<link rel="stylesheet" href="/css/trust.css" />
 <script src="/js/messages.js" defer></script>
 <%- include('../partials/footer') %>

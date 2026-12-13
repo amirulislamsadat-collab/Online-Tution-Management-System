@@ -1,0 +1,35 @@
+<%
+  // Member 3 (Feature 10.3): shown on the dashboard to students and tutors who are not verified yet.
+  const v = typeof verification !== 'undefined' ? verification : null;
+  const lastRejected = v && v.latest && v.latest.status === 'rejected';
+%>
+<% if (v && v.status !== 'verified') { %>
+  <div class="verify-banner <%= lastRejected ? 'verify-banner-danger' : '' %> p-3 p-md-4 mb-4 d-flex flex-column flex-md-row align-items-md-center gap-3">
+    <% if (v.status === 'pending') { %>
+      <div class="spinner-border text-warning flex-shrink-0" role="status" aria-hidden="true"></div>
+      <div class="flex-grow-1">
+        <div class="fw-bold">Your documents are being checked</div>
+        <div class="small text-muted">This takes a few seconds. You can act on the platform as soon as your account is verified.</div>
+      </div>
+      <a href="/verification" class="btn btn-outline-warning rounded-pill px-4 fw-semibold flex-shrink-0">View status</a>
+    <% } else { %>
+      <i class="bi <%= lastRejected ? 'bi-x-octagon-fill text-danger' : 'bi-shield-exclamation text-warning' %> fs-2 flex-shrink-0"></i>
+      <div class="flex-grow-1">
+        <div class="fw-bold">
+          <%= lastRejected ? 'Your verification was rejected' : 'Verify your account to get started' %>
+        </div>
+        <div class="small text-muted">
+          <% if (lastRejected) { %>
+            <%= v.latest.reason %>
+          <% } else { %>
+            You can browse now, but booking, posting, applying, messaging and paying need a verified account.
+            Upload <%= currentUser.role === 'tutor' ? 'your certificate and student ID' : "your student ID or your guardian's NID" %>.
+          <% } %>
+        </div>
+      </div>
+      <a href="/verification" class="btn btn-primary rounded-pill px-4 fw-semibold flex-shrink-0">
+        <i class="bi bi-shield-check me-1"></i><%= lastRejected ? 'Upload again' : 'Verify now' %>
+      </a>
+    <% } %>
+  </div>
+<% } %>

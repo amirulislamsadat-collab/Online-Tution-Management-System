@@ -78,7 +78,7 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: true,
     },
-    verificationStatus: {
+    verificationStatus: {   //one of unverified, pending, verified (default unverified)
       type: DataTypes.ENUM('unverified', 'pending', 'verified'),
       allowNull: false,
       defaultValue: 'unverified',

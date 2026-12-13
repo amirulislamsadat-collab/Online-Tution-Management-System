@@ -1,0 +1,84 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const isTutor = currentUser.role === 'tutor';
+  const rateText = (rate) => (rate === null ? 'No classes yet' : rate + '%');
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <h2 class="fw-bold mb-1">Live Classes</h2>
+      <p class="text-muted small mb-0">
+        <% if (isTutor) { %>
+          Start an online class for any of your batches or tuitions, and see who attended.
+        <% } else { %>
+          Join your online classes here. Your attendance is recorded when you join.
+        <% } %>
+      </p>
+    </div>
+
+    <% if (groups.length === 0) { %>
+      <div class="otms-card p-5 text-center">
+        <i class="bi bi-camera-video fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No batches or tuitions yet</h5>
+        <p class="text-muted small mb-3">Online classes are held for group batches and active tuitions.</p>
+        <a href="<%= isTutor ? '/classes/batches/new' : '/classes/batches' %>" class="btn btn-primary rounded-pill px-4">
+          <%= isTutor ? 'Create a Batch' : 'Browse Batches' %>
+        </a>
+      </div>
+    <% } else { %>
+      <div class="row g-4">
+        <% groups.forEach((g) => { %>
+          <div class="col-md-6 col-lg-4">
+            <div class="otms-card p-4 h-100 d-flex flex-column <%= g.liveClass ? 'border border-danger' : '' %>">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge rounded-pill <%= g.type === 'batch' ? 'badge-soft-primary' : 'badge-soft-success' %>"><%= g.label %></span>
+                <% if (g.liveClass) { %>
+                  <span class="badge rounded-pill bg-danger"><i class="bi bi-broadcast me-1"></i>LIVE</span>
+                <% } else if (!g.isOpen) { %>
+                  <span class="badge rounded-pill bg-secondary">Ended</span>
+                <% } %>
+              </div>
+
+              <h5 class="fw-bold mb-1"><%= g.subject %></h5>
+              <p class="text-muted small mb-3">
+                <%= g.classLevel %> &bull;
+                <%= isTutor ? g.studentCount + ' student' + (g.studentCount === 1 ? '' : 's') : 'Tutor: ' + g.tutorName %>
+              </p>
+
+              <div class="small mb-3">
+                <div><span class="text-muted">Classes held:</span> <strong><%= g.classesHeld %></strong></div>
+                <div>
+                  <span class="text-muted"><%= isTutor ? 'Attendance rate:' : 'My attendance:' %></span>
+                  <strong><%= rateText(g.rate) %></strong>
+                </div>
+              </div>
+
+              <div class="mt-auto d-grid gap-2">
+                <% if (g.liveClass && isTutor) { %>
+                  <a href="/classes/live/<%= g.liveClass.id %>/room" class="btn btn-danger rounded-pill">
+                    <i class="bi bi-camera-video me-1"></i>Open Live Class
+                  </a>
+                <% } else if (g.liveClass) { %>
+                  <form action="/classes/live/<%= g.liveClass.id %>/join" method="POST" class="d-grid">
+                    <button type="submit" class="btn btn-danger rounded-pill">
+                      <i class="bi bi-camera-video me-1"></i>Join Class
+                    </button>
+                  </form>
+                <% } %>
+                <a href="/classes/live/<%= g.type %>/<%= g.id %>" class="btn btn-outline-primary rounded-pill">
+                  <%= isTutor && !g.liveClass && g.isOpen ? 'Start a Class' : 'Classes & Attendance' %>
+                </a>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

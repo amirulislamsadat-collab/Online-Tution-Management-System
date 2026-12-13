@@ -11,9 +11,22 @@
           Confirmed tuitions created when an application is accepted.
         </p>
       </div>
-      <a href="/tuitions/payments/history" class="btn btn-outline-primary rounded-pill px-3">
-        <i class="bi bi-receipt me-1"></i>Payment History
-      </a>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/tuitions/dues" class="btn btn-outline-primary rounded-pill px-3">
+          <i class="bi bi-calendar-check me-1"></i>Monthly Dues
+        </a>
+        <% if (currentUser.role === 'tutor') { %>
+          <a href="/tuitions/earnings" class="btn btn-outline-success rounded-pill px-3">
+            <i class="bi bi-graph-up-arrow me-1"></i>Earnings Summary
+          </a>
+        <% } %>
+        <a href="/tuitions/requests" class="btn btn-outline-secondary rounded-pill px-3">
+          <i class="bi bi-arrow-left-right me-1"></i>Change &amp; End Requests
+        </a>
+        <a href="/tuitions/payments/history" class="btn btn-outline-primary rounded-pill px-3">
+          <i class="bi bi-receipt me-1"></i>Payment History
+        </a>
+      </div>
     </div>
 
     <% if (activeTuitions.length === 0) { %>
@@ -36,8 +49,26 @@
         <% activeTuitions.forEach((tuition) => { %>
           <div class="col-md-6">
             <div class="otms-card p-4 h-100">
+              <%
+                const monthDue = (typeof currentDuesByTuition !== 'undefined' && currentDuesByTuition[tuition.id]) || null;
+                const pendingReq = (typeof pendingRequestsByTuition !== 'undefined' && pendingRequestsByTuition[tuition.id]) || null;
+              %>
               <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="badge rounded-pill badge-soft-success text-capitalize"><%= tuition.status %></span>
+                <div class="d-flex flex-wrap gap-1 align-items-center">
+                  <span class="badge rounded-pill <%= tuition.status === 'active' ? 'badge-soft-success' : 'badge-soft-secondary' %> text-capitalize"><%= tuition.status %></span>
+                  <% if (monthDue) { %>
+                    <% if (monthDue.status === 'paid') { %>
+                      <span class="badge rounded-pill badge-soft-success"><%= currentMonth %>: Paid</span>
+                    <% } else if (monthDue.status === 'overdue') { %>
+                      <span class="badge rounded-pill badge-soft-danger"><%= currentMonth %>: Overdue</span>
+                    <% } else { %>
+                      <span class="badge rounded-pill badge-soft-warning"><%= currentMonth %>: Due</span>
+                    <% } %>
+                  <% } %>
+                  <% if (pendingReq) { %>
+                    <span class="badge rounded-pill badge-soft-primary">Pending <%= pendingReq.requestType === 'end' ? 'End' : 'Change' %> Request</span>
+                  <% } %>
+                </div>
                 <span class="small text-muted">Started <%= new Date(tuition.startedAt).toLocaleDateString() %></span>
               </div>
 
@@ -80,14 +111,26 @@
                   <span class="fw-bold text-primary ms-1">&#2547;<%= Number(tuition.monthlyFee).toLocaleString() %>/mo</span>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
+                  <%# Member 4 (Feature 14): online classes and attendance for this tuition %>
+                  <a href="/classes/live/tuition/<%= tuition.id %>" class="btn btn-sm btn-outline-danger rounded-pill">
+                    <i class="bi bi-camera-video me-1"></i>Online Class
+                  </a>
                   <% if (currentUser.role === 'student' && tuition.status === 'active') { %>
                     <a href="/tuitions/payments/pay/<%= tuition.id %>" class="btn btn-sm btn-primary rounded-pill px-3">
                       <i class="bi bi-credit-card me-1"></i>Pay Fee
                     </a>
                   <% } %>
+                  <a href="/tuitions/dues?tuitionId=<%= tuition.id %>" class="btn btn-sm btn-outline-secondary rounded-pill">
+                    Dues
+                  </a>
                   <a href="/tuitions/payments/history?tuitionId=<%= tuition.id %>" class="btn btn-sm btn-outline-secondary rounded-pill">
                     Payments
                   </a>
+                  <% if (tuition.status === 'active') { %>
+                    <a href="/tuitions/requests/new/<%= tuition.id %>" class="btn btn-sm btn-outline-warning rounded-pill">
+                      <i class="bi bi-sliders me-1"></i>Change / End
+                    </a>
+                  <% } %>
                   <a href="/tuitions/posts/<%= tuition.postId %>" class="btn btn-sm btn-outline-primary rounded-pill">
                     View Original Post
                   </a>

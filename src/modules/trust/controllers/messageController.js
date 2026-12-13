@@ -1,10 +1,13 @@
 const { Op, fn, col } = require('sequelize');
 const { sequelize, User, Conversation, Message } = require('../../../models');
 const { getBlockState } = require('../helpers/relationship');
+// Feature 11: reported messages and messages hidden after three reports
+const { getHiddenIds, getReportedByUser } = require('../helpers/moderation');
 
 const BASE = '/messages';
 const MAX_LEN = 2000;
 const USER_ATTRS = ['id', 'name', 'role', 'avatar', 'area', 'isActive'];
+const HIDDEN_TEXT = 'This message was hidden after reports from several users.';
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -31,15 +34,34 @@ const otherOf = (conversation, meId) =>
 const isParticipant = (conversation, meId) =>
   conversation.userOneId === meId || conversation.userTwoId === meId;
 
-const serializeMessage = (m, meId) => ({
-  id: m.id,
-  conversationId: m.conversationId,
-  senderId: m.senderId,
-  body: m.body,
-  createdAt: m.createdAt,
-  readAt: m.readAt,
-  mine: m.senderId === meId,
-});
+// `moderation` (optional) = { hidden: Set of hidden ids, reported: Set of ids I reported }.
+// Feature 11.2: a hidden message keeps its text only for its sender, who sees that it is hidden.
+const serializeMessage = (m, meId, moderation = {}) => {
+  const mine = m.senderId === meId;
+  const hidden = Boolean(moderation.hidden && moderation.hidden.has(m.id));
+  return {
+    id: m.id,
+    conversationId: m.conversationId,
+    senderId: m.senderId,
+    body: hidden && !mine ? HIDDEN_TEXT : m.body,
+    createdAt: m.createdAt,
+    readAt: m.readAt,
+    mine,
+    hidden,
+    reportedByMe: Boolean(moderation.reported && moderation.reported.has(m.id)),
+  };
+};
+
+// Feature 11: hidden / reported-by-me flags for a list of messages.
+const loadModeration = async (messages, meId) => {
+  const ids = messages.map((m) => m.id);
+  const theirIds = messages.filter((m) => m.senderId !== meId).map((m) => m.id);
+  const [hidden, reported] = await Promise.all([
+    getHiddenIds('message', ids),
+    getReportedByUser(meId, 'message', theirIds),
+  ]);
+  return { hidden, reported };
+};
 
 const validateBody = (raw) => {
   const body = typeof raw === 'string' ? raw.trim() : '';
@@ -149,6 +171,7 @@ exports.inbox = async (req, res) => {
     const ids = conversations.map((c) => c.id);
     let lastById = {};
     let unreadById = {};
+    let lastModeration = {};
     if (ids.length) {
       const maxRows = await Message.findAll({
         attributes: ['conversationId', [fn('MAX', col('id')), 'maxId']],
@@ -160,6 +183,7 @@ exports.inbox = async (req, res) => {
         where: { id: { [Op.in]: maxRows.map((r) => r.maxId) } },
       });
       lastById = Object.fromEntries(lastMessages.map((m) => [m.conversationId, m]));
+      lastModeration = { hidden: await getHiddenIds('message', lastMessages.map((m) => m.id)) };
 
       const unreadRows = await Message.findAll({
         attributes: ['conversationId', [fn('COUNT', col('id')), 'count']],
@@ -178,7 +202,7 @@ exports.inbox = async (req, res) => {
         return {
           id: c.id,
           other: other ? { id: other.id, name: other.name, role: other.role, avatar: other.avatar } : null,
-          lastMessage: serializeMessage(last, meId),
+          lastMessage: serializeMessage(last, meId, lastModeration),
           unread: unreadById[c.id] || 0,
         };
       });
@@ -317,10 +341,11 @@ exports.showConversation = async (req, res) => {
 
     const peer = await buildPeerInfo(me.id, other);
     const sendError = await checkCanSend(me, other, { isNewConversation: false });
+    const moderation = await loadModeration(messages, me.id);
     const payload = {
       conversation: { id: conversation.id, createdAt: conversation.createdAt },
       peer,
-      messages: messages.map((m) => serializeMessage(m, me.id)),
+      messages: messages.map((m) => serializeMessage(m, me.id, moderation)),
       canSend: !sendError,
       cannotSendReason: sendError?.message || null,
     };
@@ -394,10 +419,11 @@ exports.poll = async (req, res) => {
         where: { conversationId: conversation.id, senderId: me.id, readAt: { [Op.ne]: null } },
       }),
     ]);
+    const moderation = await loadModeration(messages, me.id);
     return res.json({
       success: true,
       data: {
-        messages: messages.map((m) => serializeMessage(m, me.id)),
+        messages: messages.map((m) => serializeMessage(m, me.id, moderation)),
         canSend: !blockState.blocked,
         lastSeenId: lastSeenId || 0,
         ...blockState,

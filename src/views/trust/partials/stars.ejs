@@ -1,0 +1,11 @@
+<%#
+  Member 3 (Feature 12.1): read-only star rating.
+  Usage: include('partials/stars', { value: 4.3, size: '' })
+%>
+<%
+  const starValue = Number(typeof value !== 'undefined' ? value : 0) || 0;
+  const rounded = Math.round(starValue * 2) / 2;
+%>
+<span class="stars <%= typeof size !== 'undefined' ? size : '' %>" aria-label="<%= starValue.toFixed(1) %> out of 5 stars" title="<%= starValue.toFixed(1) %> / 5">
+  <% for (let i = 1; i <= 5; i++) { %><i class="bi <%= rounded >= i ? 'bi-star-fill' : rounded >= i - 0.5 ? 'bi-star-half' : 'bi-star' %>"></i><% } %>
+</span>

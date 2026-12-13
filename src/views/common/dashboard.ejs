@@ -44,6 +44,9 @@
       </div>
     </div>
 
+    <!-- Member 3 (Feature 10.3): ask unverified users to verify before acting -->
+    <%- include('../partials/verification-banner') %>
+
     <% if (currentUser.role === 'student') { %>
       <!-- Student Stats -->
       <div class="row g-3 mb-4">

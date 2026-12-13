@@ -1,0 +1,197 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+<link rel="stylesheet" href="/css/trust.css" />
+
+<%
+  const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const levelBadge = { high: 'success', good: 'primary', fair: 'warning', low: 'danger' }[trust.level.key];
+  const barColor = (p) => (p.points >= p.max * 0.75 ? 'bg-success' : p.points >= p.max * 0.4 ? 'bg-primary' : 'bg-warning');
+  const partIcon = { verification: 'bi-patch-check', rating: 'bi-star', trials: 'bi-calendar-check', attendance: 'bi-camera-video', reports: 'bi-flag' };
+  const here = `/tutors/${tutor.id}`;
+  const viewerId = currentUser ? currentUser.id : null;
+  const totalReviews = reviews.length;
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-3">
+      <a href="/tutors" class="text-decoration-none small fw-semibold"><i class="bi bi-arrow-left me-1"></i>All Tutors</a>
+    </div>
+
+    <% if (listingHidden) { %>
+      <!-- Feature 11.2: the owner sees that the listing is hidden, and why -->
+      <div class="otms-card p-4 mb-4 report-status is-hidden">
+        <div class="d-flex gap-3 align-items-start">
+          <i class="bi bi-eye-slash-fill fs-2 text-danger"></i>
+          <div>
+            <h5 class="fw-bold mb-1"><%= isOwner ? 'Your listing is hidden' : 'This listing is hidden' %></h5>
+            <p class="small text-muted mb-2">
+              It was reported by <%= listingReasons.length %> different users (hidden at <%= threshold %>), so other users can't see it.
+            </p>
+            <ul class="small mb-2 ps-3">
+              <% listingReasons.forEach((r) => { %>
+                <li><%= r.reasonLabel %><% if (r.details) { %> — <span class="text-muted"><%= r.details %></span><% } %></li>
+              <% }) %>
+            </ul>
+            <% if (isOwner) { %><a href="/reports/about-me" class="small fw-semibold">See all reports about your content</a><% } %>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <div class="row g-4">
+      <!-- Left: tutor and trust score -->
+      <div class="col-lg-5">
+        <div class="otms-card p-4 mb-4">
+          <div class="d-flex gap-3 align-items-center mb-3">
+            <% if (tutor.avatar) { %>
+              <img src="<%= tutor.avatar %>" alt="" class="avatar-circle" style="width:64px;height:64px;" />
+            <% } else { %>
+              <span class="avatar-circle" style="width:64px;height:64px;font-size:1.5rem;"><%= tutor.name.charAt(0).toUpperCase() %></span>
+            <% } %>
+            <div class="min-w-0">
+              <h3 class="fw-bold mb-0 text-break"><%= tutor.name %></h3>
+              <% if (tutor.verificationStatus === 'verified') { %>
+                <span class="badge rounded-pill badge-soft-success"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+              <% } else { %>
+                <span class="badge rounded-pill badge-soft-secondary"><i class="bi bi-shield-exclamation me-1"></i>Not verified</span>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="small d-grid gap-2 mb-3">
+            <div><i class="bi bi-mortarboard me-2 text-muted"></i><%= tutor.qualification || 'Qualification not added' %></div>
+            <div><i class="bi bi-book me-2 text-muted"></i><%= tutor.subjects || 'Subjects not added' %></div>
+            <div><i class="bi bi-geo-alt me-2 text-muted"></i><%= tutor.area || 'Area not set' %></div>
+            <div><i class="bi bi-clock-history me-2 text-muted"></i>On OTMS since <%= fmtDate(tutor.memberSince) %></div>
+          </div>
+          <% if (tutor.bio) { %><p class="small text-muted mb-3" style="white-space: pre-wrap;"><%= tutor.bio %></p><% } %>
+
+          <div class="d-flex flex-wrap gap-2">
+            <% if (isOwner) { %>
+              <a href="/profile" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-pencil me-1"></i>Edit Profile</a>
+              <a href="/reports/about-me" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-shield-exclamation me-1"></i>Reports About Me</a>
+            <% } else if (!currentUser) { %>
+              <a href="/auth/login" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-box-arrow-in-right me-1"></i>Sign in to message or report</a>
+            <% } else if (isMember) { %>
+              <% if (currentUser.role === 'student') { %>
+                <a href="/messages/with/<%= tutor.id %>" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-chat-dots me-1"></i>Message</a>
+              <% } %>
+              <% if (listingReported) { %>
+                <span class="btn btn-sm btn-outline-secondary rounded-pill px-3 disabled"><i class="bi bi-flag-fill me-1"></i>You reported this listing</span>
+              <% } else { %>
+                <a href="/reports/new?type=tutor&id=<%= tutor.id %>&returnTo=<%= encodeURIComponent(here) %>" class="btn btn-sm btn-outline-danger rounded-pill px-3"><i class="bi bi-flag me-1"></i>Report Listing</a>
+              <% } %>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Feature 12.2: trust score with its breakdown -->
+        <div class="otms-card p-4">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <%- include('partials/trust-ring', { trust, small: false }) %>
+            <div>
+              <div class="small text-muted">Trust score</div>
+              <div class="fs-4 fw-bold"><%= trust.score %> <span class="fs-6 text-muted fw-normal">/ 100</span></div>
+              <span class="badge rounded-pill badge-soft-<%= levelBadge %>"><%= trust.level.label %></span>
+            </div>
+          </div>
+
+          <% trust.breakdown.forEach((p) => { %>
+            <div class="trust-part py-2">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="fw-semibold"><i class="bi <%= partIcon[p.key] %> me-1 text-muted"></i><%= p.label %></span>
+                <span class="fw-semibold"><%= p.points %> / <%= p.max %></span>
+              </div>
+              <div class="progress" role="progressbar" aria-label="<%= p.label %>" aria-valuenow="<%= p.points %>" aria-valuemin="0" aria-valuemax="<%= p.max %>">
+                <div class="progress-bar <%= barColor(p) %>" style="width: <%= Math.round((p.points / p.max) * 100) %>%"></div>
+              </div>
+              <div class="small text-muted mt-1"><%= p.detail %></div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+
+      <!-- Right: reviews -->
+      <div class="col-lg-7">
+        <% if (pendingReviews.length) { %>
+          <div class="otms-card p-4 mb-4 verify-status verify-status-info">
+            <div class="fw-bold mb-2"><i class="bi bi-star me-1 text-warning"></i>Rate your classes with <%= tutor.name %></div>
+            <div class="d-flex flex-wrap gap-2">
+              <% pendingReviews.forEach((s) => { %>
+                <a href="/reviews/new?sourceType=<%= s.sourceType %>&sourceId=<%= s.sourceId %>" class="btn btn-sm btn-primary rounded-pill px-3">
+                  Review: <%= s.title %>
+                </a>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+
+        <div class="otms-card p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <h4 class="fw-bold mb-0">Reviews <span class="text-muted fs-6 fw-normal">(<%= totalReviews %>)</span></h4>
+            <% if (trust.stats.averageRating !== null) { %>
+              <div class="d-flex align-items-center gap-2">
+                <span class="fs-4 fw-bold"><%= trust.stats.averageRating.toFixed(1) %></span>
+                <%- include('partials/stars', { value: trust.stats.averageRating, size: 'fs-5' }) %>
+              </div>
+            <% } %>
+          </div>
+
+          <% if (totalReviews > 0) { %>
+            <div class="mb-3">
+              <% starCounts.forEach((c) => { %>
+                <div class="d-flex align-items-center gap-2 small mb-1">
+                  <span class="text-nowrap" style="width: 3.2rem;"><%= c.stars %> <i class="bi bi-star-fill text-warning"></i></span>
+                  <div class="rating-bar flex-grow-1"><span style="width: <%= Math.round((c.count / totalReviews) * 100) %>%"></span></div>
+                  <span class="text-muted text-end" style="width: 2rem;"><%= c.count %></span>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+
+          <% if (totalReviews === 0) { %>
+            <div class="text-center text-muted small py-4">
+              <i class="bi bi-chat-square-quote fs-2 d-block mb-1"></i>
+              No reviews yet. Students can review after a completed trial class or after attending a class.
+            </div>
+          <% } else { %>
+            <div>
+              <% reviews.forEach((r) => { %>
+                <div class="review-item py-3 px-2 rounded-3" id="review-<%= r.id %>">
+                  <div class="d-flex justify-content-between gap-2">
+                    <div class="d-flex gap-2 align-items-center">
+                      <span class="avatar-circle"><%= r.studentName.charAt(0).toUpperCase() %></span>
+                      <div>
+                        <div class="fw-semibold small"><%= r.studentName %></div>
+                        <div class="small text-muted">
+                          <%= r.sourceType === 'trial' ? 'After a trial class' : 'Tuition student' %> &middot; <%= fmtDate(r.createdAt) %><% if (r.edited) { %> (edited)<% } %>
+                        </div>
+                      </div>
+                    </div>
+                    <%- include('partials/stars', { value: r.rating, size: '' }) %>
+                  </div>
+                  <p class="small mb-1 mt-2" style="white-space: pre-wrap;"><%= r.comment %></p>
+                  <div class="small">
+                    <% if (viewerId && r.studentId === viewerId) { %>
+                      <a href="/reviews/<%= r.id %>/edit" class="text-decoration-none"><i class="bi bi-pencil me-1"></i>Edit your review</a>
+                    <% } else if (isMember) { %>
+                      <% if (reportedReviews.has(r.id)) { %>
+                        <span class="text-muted"><i class="bi bi-flag-fill me-1"></i>Reported</span>
+                      <% } else { %>
+                        <a href="/reports/new?type=review&id=<%= r.id %>&returnTo=<%= encodeURIComponent(here) %>" class="text-muted text-decoration-none"><i class="bi bi-flag me-1"></i>Report</a>
+                      <% } %>
+                    <% } %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

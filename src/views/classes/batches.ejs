@@ -26,7 +26,11 @@
             <div class="small">
               You are <strong>#<%= b.myPosition %></strong> on the waitlist for
               <strong><%= b.subject %> - <%= b.classLevel %></strong> (Tutor: <%= b.tutor.name %>).
-              You will be added automatically when a seat becomes free.
+              <% if (b.blockedBy) { %>
+                <span class="text-danger">You will not be moved in while <%= b.blockedBy === 'you' ? 'you have blocked this tutor' : 'this tutor has blocked you' %>.</span>
+              <% } else { %>
+                You will be added automatically when a seat becomes free.
+              <% } %>
             </div>
             <form action="/classes/batches/<%= b.id %>/waitlist/<%= currentUser.id %>/remove" method="POST" data-confirm="Leave this waitlist?">
               <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3 text-nowrap">Leave Waitlist</button>
@@ -116,9 +120,20 @@
                   </form>
                 <% } else if (b.myStatus === 'waitlisted') { %>
                   <div class="small text-warning text-center fw-semibold mb-2">You are #<%= b.myPosition %> on the waitlist</div>
+                  <% if (b.blockedBy) { %>
+                    <div class="small text-danger text-center mb-2">You will not be moved in while <%= b.blockedBy === 'you' ? 'you have blocked this tutor' : 'the tutor has blocked you' %>.</div>
+                  <% } %>
                   <form action="/classes/batches/<%= b.id %>/waitlist/<%= currentUser.id %>/remove" method="POST" data-confirm="Leave this waitlist?">
                     <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3 w-100">Leave Waitlist</button>
                   </form>
+                <% } else if (b.blockedBy === 'you') { %>
+                  <%# Member 3 (Feature 9.3): the student blocked this tutor %>
+                  <div class="small text-danger text-center fw-semibold mb-2"><i class="bi bi-slash-circle me-1"></i>You blocked this tutor</div>
+                  <a href="/blocks" class="btn btn-sm btn-outline-secondary rounded-pill px-3 w-100">Unblock to join</a>
+                <% } else if (b.blockedBy === 'tutor') { %>
+                  <%# Member 3 (Feature 9.3): the tutor blocked this student %>
+                  <div class="small text-danger text-center fw-semibold mb-2"><i class="bi bi-slash-circle me-1"></i>The tutor has blocked you</div>
+                  <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3 w-100" disabled>Cannot join</button>
                 <% } else { %>
                   <form action="/classes/batches/<%= b.id %>/join" method="POST"
                     data-confirm="<%= b.isFull ? 'This batch is full. Join the waitlist?' : 'Join this batch?' %>">

@@ -4,14 +4,23 @@ const TuitionPost = require('../modules/tuition/models/TuitionPost');
 const TuitionApplication = require('../modules/tuition/models/TuitionApplication');
 const ActiveTuition = require('../modules/tuition/models/ActiveTuition');
 const TuitionPayment = require('../modules/tuition/models/TuitionPayment');
+const TuitionDue = require('../modules/tuition/models/TuitionDue');
+const TuitionChangeRequest = require('../modules/tuition/models/TuitionChangeRequest');
 const TrialSlot = require('../modules/discovery/models/TrialSlot');
 const TrialBooking = require('../modules/discovery/models/TrialBooking');
 const Conversation = require('../modules/trust/models/Conversation');
 const Message = require('../modules/trust/models/Message');
 const Block = require('../modules/trust/models/Block');
+const VerificationRequest = require('../modules/trust/models/VerificationRequest');
+const VerificationDocument = require('../modules/trust/models/VerificationDocument');
 const GroupBatch = require('../modules/classes/models/GroupBatch');
 const BatchMember = require('../modules/classes/models/BatchMember');
 const BatchWaitlist = require('../modules/classes/models/BatchWaitlist');
+const LiveClass = require('../modules/classes/models/LiveClass');
+const ClassAttendance = require('../modules/classes/models/ClassAttendance');
+const Review = require('../modules/trust/models/Review');
+const Report = require('../modules/trust/models/Report');
+const HiddenContent = require('../modules/trust/models/HiddenContent');
 
 // User <-> TuitionPost (Student creates posts)
 User.hasMany(TuitionPost, { foreignKey: 'studentId', as: 'tuitionPosts' });
@@ -101,6 +110,73 @@ TuitionPayment.belongsTo(User, {
   as: 'tutor',
 });
 
+// Member 2 Module 3: Monthly Dues & Email Reminders (Feature 7)
+ActiveTuition.hasMany(TuitionDue, {
+  foreignKey: 'tuitionId',
+  as: 'dues',
+  onDelete: 'CASCADE',
+});
+TuitionDue.belongsTo(ActiveTuition, {
+  foreignKey: 'tuitionId',
+  as: 'tuition',
+});
+
+User.hasMany(TuitionDue, {
+  foreignKey: 'studentId',
+  as: 'studentDues',
+});
+TuitionDue.belongsTo(User, {
+  foreignKey: 'studentId',
+  as: 'student',
+});
+
+User.hasMany(TuitionDue, {
+  foreignKey: 'tutorId',
+  as: 'tutorDues',
+});
+TuitionDue.belongsTo(User, {
+  foreignKey: 'tutorId',
+  as: 'tutor',
+});
+
+TuitionPayment.hasOne(TuitionDue, {
+  foreignKey: 'paymentId',
+  as: 'due',
+});
+TuitionDue.belongsTo(TuitionPayment, {
+  foreignKey: 'paymentId',
+  as: 'payment',
+});
+
+// Member 2 Module 3: Tuition Change & End Requests (Feature 8)
+ActiveTuition.hasMany(TuitionChangeRequest, {
+  foreignKey: 'tuitionId',
+  as: 'changeRequests',
+  onDelete: 'CASCADE',
+});
+TuitionChangeRequest.belongsTo(ActiveTuition, {
+  foreignKey: 'tuitionId',
+  as: 'tuition',
+});
+
+User.hasMany(TuitionChangeRequest, {
+  foreignKey: 'requesterId',
+  as: 'tuitionRequestsSent',
+});
+TuitionChangeRequest.belongsTo(User, {
+  foreignKey: 'requesterId',
+  as: 'requester',
+});
+
+User.hasMany(TuitionChangeRequest, {
+  foreignKey: 'responderId',
+  as: 'tuitionRequestsReceived',
+});
+TuitionChangeRequest.belongsTo(User, {
+  foreignKey: 'responderId',
+  as: 'responder',
+});
+
 // Member 1 Module 1: Trial Class Booking
 User.hasMany(TrialSlot, { foreignKey: 'tutorId', as: 'trialSlots' });
 TrialSlot.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
@@ -133,6 +209,16 @@ User.hasMany(Block, { foreignKey: 'blockerId', as: 'blocksMade' });
 Block.belongsTo(User, { foreignKey: 'blockerId', as: 'blocker' });
 Block.belongsTo(User, { foreignKey: 'blockedId', as: 'blocked' });
 
+// Member 3 Module 2: Account Verification & Access Control
+User.hasMany(VerificationRequest, { foreignKey: 'userId', as: 'verificationRequests' });
+VerificationRequest.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+VerificationRequest.hasMany(VerificationDocument, {
+  foreignKey: 'requestId',
+  as: 'documents',
+  onDelete: 'CASCADE',
+});
+VerificationDocument.belongsTo(VerificationRequest, { foreignKey: 'requestId', as: 'request' });
+
 // Member 4 Module 1: Group Batch with Waitlist
 User.hasMany(GroupBatch, { foreignKey: 'tutorId', as: 'groupBatches' });
 GroupBatch.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
@@ -145,6 +231,27 @@ GroupBatch.hasMany(BatchWaitlist, { foreignKey: 'batchId', as: 'waitlist', onDel
 BatchWaitlist.belongsTo(GroupBatch, { foreignKey: 'batchId', as: 'batch', onDelete: 'CASCADE' });
 BatchWaitlist.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
 
+// Member 4 Module 2: Online Live Class & Attendance
+GroupBatch.hasMany(LiveClass, { foreignKey: 'batchId', as: 'liveClasses', onDelete: 'CASCADE' });
+LiveClass.belongsTo(GroupBatch, { foreignKey: 'batchId', as: 'batch', onDelete: 'CASCADE' });
+ActiveTuition.hasMany(LiveClass, { foreignKey: 'tuitionId', as: 'liveClasses', onDelete: 'CASCADE' });
+LiveClass.belongsTo(ActiveTuition, { foreignKey: 'tuitionId', as: 'tuition', onDelete: 'CASCADE' });
+LiveClass.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
+
+LiveClass.hasMany(ClassAttendance, { foreignKey: 'liveClassId', as: 'attendance', onDelete: 'CASCADE' });
+ClassAttendance.belongsTo(LiveClass, { foreignKey: 'liveClassId', as: 'liveClass', onDelete: 'CASCADE' });
+ClassAttendance.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
+
+// Member 3 Module 3: Report & Auto-Hide (Feature 11), Rating, Review & Trust Score (Feature 12)
+User.hasMany(Review, { foreignKey: 'tutorId', as: 'reviewsReceived' });
+User.hasMany(Review, { foreignKey: 'studentId', as: 'reviewsWritten' });
+Review.belongsTo(User, { foreignKey: 'tutorId', as: 'tutor' });
+Review.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
+
+Report.belongsTo(User, { foreignKey: 'reporterId', as: 'reporter' });
+Report.belongsTo(User, { foreignKey: 'ownerId', as: 'owner' });
+HiddenContent.belongsTo(User, { foreignKey: 'ownerId', as: 'owner' });
+
 module.exports = {
   sequelize,
   User,
@@ -152,12 +259,21 @@ module.exports = {
   TuitionApplication,
   ActiveTuition,
   TuitionPayment,
+  TuitionDue,
+  TuitionChangeRequest,
   TrialSlot,
   TrialBooking,
   Conversation,
   Message,
   Block,
+  VerificationRequest,
+  VerificationDocument,
   GroupBatch,
   BatchMember,
   BatchWaitlist,
+  LiveClass,
+  ClassAttendance,
+  Review,
+  Report,
+  HiddenContent,
 };

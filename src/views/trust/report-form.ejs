@@ -1,0 +1,78 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+<link rel="stylesheet" href="/css/trust.css" />
+
+<%
+  const typeIcon = { review: 'bi-chat-square-quote', tutor: 'bi-person-badge', message: 'bi-chat-dots' }[target.type];
+  const chosen = values.reason || '';
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container" style="max-width: 720px;">
+    <div class="mb-3">
+      <a href="<%= returnTo %>" class="text-decoration-none small fw-semibold">
+        <i class="bi bi-arrow-left me-1"></i>Back
+      </a>
+    </div>
+
+    <div class="otms-card p-4 p-md-5">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-flag-fill text-danger fs-4"></i>
+        <h2 class="fw-bold mb-0">Report <%= typeLabel.toLowerCase() %></h2>
+      </div>
+      <p class="text-muted small mb-4">
+        Reports are anonymous: the owner sees the reason, not who sent it. You can report the same item only once.
+        <% if (target.type === 'message') { %>
+          Messages from this user are hidden automatically once <%= threshold %> different users have reported their messages.
+        <% } else { %>
+          An item is hidden automatically when <%= threshold %> different users report it.
+        <% } %>
+      </p>
+
+      <% if (error) { %>
+        <div class="alert alert-warning border-0 rounded-3 small"><i class="bi bi-exclamation-triangle me-1"></i><%= error %></div>
+      <% } %>
+
+      <!-- What is being reported -->
+      <div class="mb-4">
+        <div class="small text-muted mb-1"><i class="bi <%= typeIcon %> me-1"></i><%= target.title %></div>
+        <div class="quote-box small"><%= target.preview || '—' %></div>
+      </div>
+
+      <form action="/reports" method="POST" novalidate>
+        <input type="hidden" name="targetType" value="<%= target.type %>" />
+        <input type="hidden" name="targetId" value="<%= target.id %>" />
+        <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+
+        <fieldset class="mb-4">
+          <legend class="form-label fw-semibold fs-6">Why are you reporting this?</legend>
+          <div class="d-grid gap-2">
+            <% Object.entries(reasons).forEach(([key, label]) => { %>
+              <label class="reason-option d-flex align-items-center gap-2 mb-0">
+                <input class="form-check-input mt-0" type="radio" name="reason" value="<%= key %>" <%= chosen === key ? 'checked' : '' %> required />
+                <span><%= label %></span>
+              </label>
+            <% }) %>
+          </div>
+        </fieldset>
+
+        <div class="mb-4">
+          <label for="details" class="form-label fw-semibold">More details <span class="text-muted fw-normal small">(optional; required for "Something else")</span></label>
+          <textarea id="details" name="details" class="form-control rounded-3" rows="3" maxlength="<%= maxDetails %>"
+                    placeholder="Tell us what is wrong..."><%= values.details || '' %></textarea>
+          <div class="form-text">Up to <%= maxDetails %> characters.</div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">
+            <i class="bi bi-flag me-1"></i>Send Report
+          </button>
+          <a href="<%= returnTo %>" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

@@ -60,6 +60,7 @@
                     <div class="d-inline-flex gap-1">
                       <a href="/tuitions/posts/<%= post.id %>" class="btn btn-sm btn-outline-primary rounded-pill">View</a>
                       <% if (post.status === 'open') { %>
+                        <a href="/discovery/match/posts/<%= post.id %>" class="btn btn-sm btn-outline-success rounded-pill">Suggested Tutors</a>
                         <a href="/tuitions/posts/<%= post.id %>/edit" class="btn btn-sm btn-outline-secondary rounded-pill">Edit</a>
                         <form action="/tuitions/posts/<%= post.id %>/close" method="POST" class="d-inline" data-confirm="Close this tuition post? Tutors will no longer be able to apply.">
                           <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill">Close</button>

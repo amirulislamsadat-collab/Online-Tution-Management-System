@@ -1,0 +1,255 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Tuition Change &amp; End Requests</h2>
+        <p class="text-muted small mb-0">
+          Request changes in monthly fee or days per week, or request to end a tuition. Changes apply only after the other side approves.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/tuitions/active" class="btn btn-outline-secondary rounded-pill px-3">
+          <i class="bi bi-journal-check me-1"></i>Active Tuitions
+        </a>
+        <a href="/tuitions/dues" class="btn btn-outline-primary rounded-pill px-3">
+          <i class="bi bi-calendar-check me-1"></i>Monthly Dues
+        </a>
+      </div>
+    </div>
+
+    <!-- Quick Launch New Request for Active Tuitions -->
+    <% if (activeTuitions.length > 0) { %>
+      <div class="otms-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <h6 class="fw-bold mb-1">Start a New Request</h6>
+            <p class="text-muted small mb-0">Select one of your active tuitions to request a fee/days update or to end the tuition.</p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <% activeTuitions.forEach((t) => { %>
+              <a href="/tuitions/requests/new/<%= t.id %>" class="btn btn-sm btn-primary rounded-pill px-3">
+                <i class="bi bi-pencil-square me-1"></i><%= t.subject %> (<%= currentUser.role === 'tutor' ? (t.student ? t.student.name : 'Student') : (t.tutor ? t.tutor.name : 'Tutor') %>)
+              </a>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Incoming Pending Requests (Awaiting Current User's Approval) -->
+    <% if (incomingPending.length > 0) { %>
+      <div class="mb-4">
+        <h5 class="fw-bold mb-3 text-primary">
+          <i class="bi bi-inbox-fill me-2"></i>Pending Your Approval (<%= incomingPending.length %>)
+        </h5>
+        <div class="row g-3">
+          <% incomingPending.forEach((reqItem) => { %>
+            <div class="col-lg-6">
+              <div class="otms-card p-4 border-primary border-opacity-50">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <span class="badge rounded-pill <%= reqItem.requestType === 'end' ? 'badge-soft-danger' : 'badge-soft-warning' %> mb-1">
+                      <%= reqItem.requestType === 'end' ? 'End Tuition Request' : 'Terms Change Request' %>
+                    </span>
+                    <h5 class="fw-bold mb-0"><%= reqItem.tuition ? reqItem.tuition.subject : 'Tuition' %></h5>
+                    <div class="small text-muted">
+                      Requested by <strong><%= reqItem.requester ? reqItem.requester.name : 'Other Party' %></strong> (<span class="text-capitalize"><%= reqItem.requesterRole %></span>)
+                    </div>
+                  </div>
+                  <span class="small text-muted"><%= new Date(reqItem.createdAt).toLocaleDateString() %></span>
+                </div>
+
+                <div class="p-3 rounded-3 bg-light small mb-3">
+                  <% if (reqItem.requestType === 'end') { %>
+                    <div class="fw-semibold text-danger">Requests to end this active tuition.</div>
+                    <div class="text-muted mt-1">Current terms: &#2547;<%= Number(reqItem.previousMonthlyFee).toLocaleString() %>/mo &bull; <%= reqItem.previousDaysPerWeek %> days/week</div>
+                  <% } else { %>
+                    <% if (reqItem.proposedMonthlyFee !== null) { %>
+                      <div>
+                        Monthly Fee:
+                        <span class="text-muted">&#2547;<%= Number(reqItem.previousMonthlyFee).toLocaleString() %></span>
+                        &rarr;
+                        <strong class="text-primary">&#2547;<%= Number(reqItem.proposedMonthlyFee).toLocaleString() %></strong>
+                        <span class="text-muted">(applies to future dues)</span>
+                      </div>
+                    <% } %>
+                    <% if (reqItem.proposedDaysPerWeek !== null) { %>
+                      <div>
+                        Days per Week:
+                        <span class="text-muted"><%= reqItem.previousDaysPerWeek %></span>
+                        &rarr;
+                        <strong class="text-primary"><%= reqItem.proposedDaysPerWeek %> days/week</strong>
+                      </div>
+                    <% } %>
+                  <% } %>
+                  <div class="mt-2 pt-2 border-top">
+                    <strong>Reason:</strong> <%= reqItem.reason %>
+                  </div>
+                </div>
+
+                <div class="row g-2">
+                  <div class="col-sm-6">
+                    <form method="POST" action="/tuitions/requests/<%= reqItem.id %>/approve">
+                      <input type="text" name="responseNote" class="form-control form-control-sm mb-2" placeholder="Optional approval note" />
+                      <button type="submit" class="btn btn-sm btn-success rounded-pill w-100 fw-semibold">
+                        <i class="bi bi-check-lg me-1"></i>Approve &amp; Apply
+                      </button>
+                    </form>
+                  </div>
+                  <div class="col-sm-6">
+                    <form method="POST" action="/tuitions/requests/<%= reqItem.id %>/reject">
+                      <input type="text" name="responseNote" class="form-control form-control-sm mb-2" placeholder="Optional rejection reason" />
+                      <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill w-100 fw-semibold">
+                        <i class="bi bi-x-lg me-1"></i>Reject
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Outgoing Pending Requests -->
+    <% if (outgoingPending.length > 0) { %>
+      <div class="mb-4">
+        <h5 class="fw-bold mb-3">
+          <i class="bi bi-hourglass-split me-2 text-warning"></i>Your Pending Requests (<%= outgoingPending.length %>)
+        </h5>
+        <div class="row g-3">
+          <% outgoingPending.forEach((reqItem) => { %>
+            <div class="col-lg-6">
+              <div class="otms-card p-4">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <span class="badge rounded-pill badge-soft-warning mb-1">Awaiting Approval</span>
+                    <h6 class="fw-bold mb-0"><%= reqItem.tuition ? reqItem.tuition.subject : 'Tuition' %></h6>
+                    <div class="small text-muted">Sent to <strong><%= reqItem.responder ? reqItem.responder.name : 'Other Party' %></strong></div>
+                  </div>
+                  <form method="POST" action="/tuitions/requests/<%= reqItem.id %>/cancel" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill">Cancel Request</button>
+                  </form>
+                </div>
+                <div class="small text-muted mt-2">
+                  <% if (reqItem.requestType === 'end') { %>
+                    <strong>Request:</strong> End Tuition
+                  <% } else { %>
+                    <% if (reqItem.proposedMonthlyFee !== null) { %>
+                      <span>Fee: &#2547;<%= Number(reqItem.previousMonthlyFee).toLocaleString() %> &rarr; <strong>&#2547;<%= Number(reqItem.proposedMonthlyFee).toLocaleString() %></strong></span>
+                    <% } %>
+                    <% if (reqItem.proposedDaysPerWeek !== null) { %>
+                      <span class="ms-2">Days: <%= reqItem.previousDaysPerWeek %> &rarr; <strong><%= reqItem.proposedDaysPerWeek %>/wk</strong></span>
+                    <% } %>
+                  <% } %>
+                  <div class="mt-1"><strong>Reason:</strong> <%= reqItem.reason %></div>
+                </div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Full Request History -->
+    <div class="otms-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0">Request History</h5>
+        <form method="GET" action="/tuitions/requests" class="d-flex gap-2">
+          <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="" <%= !filters.status ? 'selected' : '' %>>All Statuses</option>
+            <option value="pending" <%= filters.status === 'pending' ? 'selected' : '' %>>Pending</option>
+            <option value="approved" <%= filters.status === 'approved' ? 'selected' : '' %>>Approved</option>
+            <option value="rejected" <%= filters.status === 'rejected' ? 'selected' : '' %>>Rejected</option>
+            <option value="cancelled" <%= filters.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+          </select>
+        </form>
+      </div>
+
+      <% if (requests.length === 0) { %>
+        <p class="text-muted small mb-0">No tuition change or end requests have been made yet.</p>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted">
+              <tr>
+                <th>Tuition</th>
+                <th>Type</th>
+                <th>Requested By</th>
+                <th>Proposed Changes</th>
+                <th>Reason &amp; Response</th>
+                <th>Status</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody class="small">
+              <% requests.forEach((r) => { %>
+                <tr>
+                  <td>
+                    <div class="fw-semibold"><%= r.tuition ? r.tuition.subject : 'Tuition' %></div>
+                    <% if (r.tuition) { %>
+                      <div class="text-muted" style="font-size: 0.78rem;"><%= r.tuition.classLevel %></div>
+                    <% } %>
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill <%= r.requestType === 'end' ? 'badge-soft-danger' : 'badge-soft-primary' %>">
+                      <%= r.requestType === 'end' ? 'End Tuition' : 'Change Terms' %>
+                    </span>
+                  </td>
+                  <td>
+                    <div><%= r.requester ? r.requester.name : 'User' %></div>
+                    <div class="text-muted text-capitalize" style="font-size: 0.75rem;"><%= r.requesterRole %></div>
+                  </td>
+                  <td>
+                    <% if (r.requestType === 'end') { %>
+                      <span class="text-danger fw-semibold">End active tuition</span>
+                    <% } else { %>
+                      <% if (r.proposedMonthlyFee !== null) { %>
+                        <div>Fee: &#2547;<%= Number(r.previousMonthlyFee).toLocaleString() %> &rarr; <strong>&#2547;<%= Number(r.proposedMonthlyFee).toLocaleString() %></strong></div>
+                      <% } %>
+                      <% if (r.proposedDaysPerWeek !== null) { %>
+                        <div>Days: <%= r.previousDaysPerWeek %> &rarr; <strong><%= r.proposedDaysPerWeek %>/wk</strong></div>
+                      <% } %>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div><%= r.reason %></div>
+                    <% if (r.responseNote) { %>
+                      <div class="text-muted mt-1" style="font-size: 0.78rem;">
+                        <strong>Response:</strong> <%= r.responseNote %>
+                      </div>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (r.status === 'approved') { %>
+                      <span class="badge rounded-pill badge-soft-success">Approved</span>
+                    <% } else if (r.status === 'pending') { %>
+                      <span class="badge rounded-pill badge-soft-warning">Pending</span>
+                    <% } else if (r.status === 'rejected') { %>
+                      <span class="badge rounded-pill badge-soft-danger">Rejected</span>
+                    <% } else { %>
+                      <span class="badge rounded-pill badge-soft-secondary">Cancelled</span>
+                    <% } %>
+                  </td>
+                  <td class="text-muted">
+                    <div><%= new Date(r.createdAt).toLocaleDateString() %></div>
+                    <% if (r.respondedAt) { %>
+                      <div style="font-size: 0.75rem;">Updated <%= new Date(r.respondedAt).toLocaleDateString() %></div>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

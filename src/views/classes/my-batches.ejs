@@ -137,7 +137,12 @@
                       <div class="small text-muted"><%= b.classLevel %></div>
                     </td>
                     <td><%= b.tutor.name %></td>
-                    <td><span class="badge rounded-pill badge-soft-warning">#<%= b.myPosition %> of <%= b.waitingCount %></span></td>
+                    <td>
+                      <span class="badge rounded-pill badge-soft-warning">#<%= b.myPosition %> of <%= b.waitingCount %></span>
+                      <% if (b.blockedBy) { %>
+                        <div class="small text-danger">Not moved in while <%= b.blockedBy === 'you' ? 'you have blocked the tutor' : 'the tutor has blocked you' %></div>
+                      <% } %>
+                    </td>
                     <td class="text-end">
                       <form action="/classes/batches/<%= b.id %>/waitlist/<%= currentUser.id %>/remove" method="POST" class="d-inline"
                         data-confirm="Leave this waitlist?">

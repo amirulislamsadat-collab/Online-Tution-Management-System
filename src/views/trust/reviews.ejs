@@ -1,0 +1,106 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+<link rel="stylesheet" href="/css/trust.css" />
+
+<%
+  const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const sourceIcon = { trial: 'bi-calendar-check', tuition: 'bi-people' };
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container" style="max-width: 900px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">My Reviews</h2>
+        <p class="text-muted small mb-0">
+          Rate a tutor from 1 to 5 after a completed trial class, or after attending a class in a tuition. One review per trial or tuition.
+        </p>
+      </div>
+      <a href="/tutors" class="btn btn-outline-secondary rounded-pill px-3">
+        <i class="bi bi-shield-check me-1"></i>Browse Tutors
+      </a>
+    </div>
+
+    <!-- Waiting for a review -->
+    <h5 class="fw-bold mb-3">Waiting for your review <span class="badge rounded-pill badge-soft-primary align-middle"><%= pending.length %></span></h5>
+    <div class="otms-card p-0 overflow-hidden mb-5">
+      <% if (pending.length === 0) { %>
+        <div class="text-center py-4 px-3 text-muted small">
+          <i class="bi bi-star fs-3 d-block mb-1"></i>
+          Nothing to review right now. Trials appear here after the tutor marks them completed;
+          tuitions appear after you attend an online class.
+        </div>
+      <% } else { %>
+        <div class="list-group list-group-flush">
+          <% pending.forEach((s) => { %>
+            <div class="list-group-item py-3 px-3 px-md-4 d-flex flex-wrap align-items-center gap-3">
+              <i class="bi <%= sourceIcon[s.sourceType] %> fs-4 text-primary"></i>
+              <div class="flex-grow-1">
+                <div class="fw-semibold"><%= s.title %></div>
+                <div class="small text-muted">with <a href="/tutors/<%= s.tutorId %>" class="text-decoration-none"><%= s.tutorName %></a><% if (s.when) { %> &middot; <%= s.when %><% } %></div>
+              </div>
+              <a href="/reviews/new?sourceType=<%= s.sourceType %>&sourceId=<%= s.sourceId %>" class="btn btn-sm btn-primary rounded-pill px-3">
+                <i class="bi bi-star me-1"></i>Write Review
+              </a>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Reviews already written -->
+    <h5 class="fw-bold mb-3">Reviews you wrote <span class="badge rounded-pill badge-soft-secondary align-middle"><%= reviews.length %></span></h5>
+    <% if (reviews.length === 0) { %>
+      <div class="otms-card text-center py-4 px-3 text-muted small">You haven't written any reviews yet.</div>
+    <% } else { %>
+      <div class="d-grid gap-3">
+        <% reviews.forEach((r) => { %>
+          <div class="otms-card p-4 <%= r.hidden ? 'report-status is-hidden' : '' %>" id="review-<%= r.id %>">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+              <div>
+                <div class="fw-bold">
+                  <a href="/tutors/<%= r.tutorId %>" class="text-decoration-none"><%= r.tutorName || 'Tutor' %></a>
+                  <span class="badge rounded-pill badge-soft-secondary fw-normal ms-1 text-capitalize"><%= r.sourceType %></span>
+                  <% if (r.hidden) { %>
+                    <span class="badge rounded-pill badge-soft-danger ms-1"><i class="bi bi-eye-slash me-1"></i>Hidden after reports</span>
+                  <% } %>
+                </div>
+                <div class="small text-muted">
+                  <%= r.source ? r.source.title : (r.sourceType === 'trial' ? 'Trial class' : 'Tuition') %>
+                  &middot; <%= fmtDate(r.createdAt) %><% if (r.updatedAt - r.createdAt > 1000) { %> (edited)<% } %>
+                </div>
+              </div>
+              <%- include('partials/stars', { value: r.rating, size: 'fs-5' }) %>
+            </div>
+            <div class="quote-box small mt-3"><%= r.comment %></div>
+
+            <% if (r.hidden) { %>
+              <div class="small mt-3">
+                <div class="fw-semibold text-danger mb-1">Other users can't see this review. Reasons given:</div>
+                <ul class="mb-0 ps-3">
+                  <% r.hiddenReasons.forEach((reason) => { %>
+                    <li><%= reason.reasonLabel %><% if (reason.details) { %> — <span class="text-muted"><%= reason.details %></span><% } %></li>
+                  <% }) %>
+                </ul>
+              </div>
+            <% } %>
+
+            <div class="d-flex gap-2 mt-3">
+              <a href="/reviews/<%= r.id %>/edit" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                <i class="bi bi-pencil me-1"></i>Edit
+              </a>
+              <form action="/reviews/<%= r.id %>/delete" method="POST" class="m-0" data-confirm="Delete your review of <%= r.tutorName || 'this tutor' %>? This cannot be undone.">
+                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                  <i class="bi bi-trash me-1"></i>Delete
+                </button>
+              </form>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

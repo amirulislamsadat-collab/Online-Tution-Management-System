@@ -1,0 +1,77 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+<link rel="stylesheet" href="/css/trust.css" />
+
+<%
+  const isEdit = Boolean(review);
+  const action = isEdit ? `/reviews/${review.id}/edit` : '/reviews';
+  const starWords = { 1: 'Poor', 2: 'Fair', 3: 'Good', 4: 'Very good', 5: 'Excellent' };
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container" style="max-width: 720px;">
+    <div class="mb-3">
+      <a href="/reviews" class="text-decoration-none small fw-semibold">
+        <i class="bi bi-arrow-left me-1"></i>My Reviews
+      </a>
+    </div>
+
+    <div class="otms-card p-4 p-md-5">
+      <h2 class="fw-bold mb-1"><%= isEdit ? 'Edit your review' : 'Rate your tutor' %></h2>
+      <p class="text-muted small mb-4">
+        <strong><%= source.tutorName %></strong> &middot; <%= source.title %><% if (source.when) { %> &middot; <%= source.when %><% } %>
+      </p>
+
+      <% if (error) { %>
+        <div class="alert alert-warning border-0 rounded-3 small"><i class="bi bi-exclamation-triangle me-1"></i><%= error %></div>
+      <% } %>
+
+      <form action="<%= action %>" method="POST" novalidate>
+        <% if (!isEdit) { %>
+          <input type="hidden" name="sourceType" value="<%= source.sourceType %>" />
+          <input type="hidden" name="sourceId" value="<%= source.sourceId %>" />
+        <% } %>
+
+        <fieldset class="mb-4">
+          <legend class="form-label fw-semibold fs-6 mb-1">Your rating</legend>
+          <div class="d-flex align-items-center gap-3">
+            <div class="star-input" role="radiogroup" aria-label="Rating from 1 to 5 stars">
+              <% for (let i = 5; i >= 1; i--) { %>
+                <input type="radio" id="star<%= i %>" name="rating" value="<%= i %>" <%= values.rating === i ? 'checked' : '' %> required />
+                <label for="star<%= i %>" title="<%= i %> star<%= i > 1 ? 's' : '' %> – <%= starWords[i] %>"><i class="bi bi-star-fill"></i></label>
+              <% } %>
+            </div>
+            <span id="starWord" class="small text-muted"><%= values.rating ? starWords[values.rating] : 'Choose 1 to 5 stars' %></span>
+          </div>
+        </fieldset>
+
+        <div class="mb-4">
+          <label for="comment" class="form-label fw-semibold">Your review</label>
+          <textarea id="comment" name="comment" class="form-control rounded-3" rows="5" maxlength="<%= maxComment %>" required
+                    placeholder="How was the class? Was the tutor on time, clear and helpful?"><%= values.comment %></textarea>
+          <div class="form-text">Up to <%= maxComment %> characters. Your name is shown with your review.</div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+            <i class="bi bi-check2 me-1"></i><%= isEdit ? 'Save Changes' : 'Post Review' %>
+          </button>
+          <a href="/reviews" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Shows the word for the chosen number of stars.
+  (function () {
+    var words = <%- JSON.stringify(starWords) %>;
+    var label = document.getElementById('starWord');
+    document.querySelectorAll('.star-input input').forEach(function (input) {
+      input.addEventListener('change', function () { label.textContent = words[input.value]; });
+    });
+  })();
+</script>
+<%- include('../partials/footer') %>

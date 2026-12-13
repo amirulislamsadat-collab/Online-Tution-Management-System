@@ -15,9 +15,19 @@
           <% } %>
         </p>
       </div>
-      <a href="/tuitions/active" class="btn btn-outline-primary rounded-pill px-3">
-        <i class="bi bi-journal-check me-1"></i>Active Tuitions
-      </a>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/tuitions/dues" class="btn btn-outline-primary rounded-pill px-3">
+          <i class="bi bi-calendar-check me-1"></i>Monthly Dues
+        </a>
+        <% if (currentUser.role === 'tutor') { %>
+          <a href="/tuitions/earnings" class="btn btn-outline-success rounded-pill px-3">
+            <i class="bi bi-graph-up-arrow me-1"></i>Earnings Summary
+          </a>
+        <% } %>
+        <a href="/tuitions/active" class="btn btn-outline-primary rounded-pill px-3">
+          <i class="bi bi-journal-check me-1"></i>Active Tuitions
+        </a>
+      </div>
     </div>
 
     <% if (paymentBanner === 'success') { %>

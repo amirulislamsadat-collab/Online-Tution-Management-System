@@ -1,0 +1,160 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Monthly Earnings Summary</h2>
+        <p class="text-muted small mb-0">
+          Paid, due, and overdue amounts for each of your tuitions.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/tuitions/dues" class="btn btn-outline-primary rounded-pill px-3">
+          <i class="bi bi-calendar-check me-1"></i>Monthly Dues
+        </a>
+        <a href="/tuitions/active" class="btn btn-outline-secondary rounded-pill px-3">
+          <i class="bi bi-journal-check me-1"></i>Active Tuitions
+        </a>
+        <a href="/tuitions/payments/history" class="btn btn-outline-secondary rounded-pill px-3">
+          <i class="bi bi-receipt me-1"></i>Payment History
+        </a>
+      </div>
+    </div>
+
+    <!-- Month Selector -->
+    <div class="otms-card p-3 p-md-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <div class="small text-muted">Viewing Period</div>
+        <div class="fs-5 fw-bold">
+          <%= selectedMonth === 'all' ? 'All Months Combined' : `Billing Month: ${selectedMonth}` %>
+        </div>
+      </div>
+      <form method="GET" action="/tuitions/earnings" class="d-flex flex-wrap align-items-center gap-2">
+        <input
+          type="month"
+          name="month"
+          class="form-control form-control-sm"
+          style="width: auto;"
+          value="<%= selectedMonth === 'all' ? currentMonth : selectedMonth %>"
+        />
+        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Show Month</button>
+        <a href="/tuitions/earnings?month=all" class="btn btn-sm <%= selectedMonth === 'all' ? 'btn-dark' : 'btn-outline-secondary' %> rounded-pill px-3">
+          All Months
+        </a>
+      </form>
+    </div>
+
+    <!-- Totals -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-lg-3">
+        <div class="stat-card d-flex align-items-center gap-3">
+          <span class="stat-icon badge-soft-success"><i class="bi bi-cash-stack"></i></span>
+          <div>
+            <div class="fs-4 fw-bold text-success">&#2547;<%= Number(totals.paidAmount).toLocaleString() %></div>
+            <div class="text-muted small">Paid (<%= totals.paidCount %>)</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="stat-card d-flex align-items-center gap-3">
+          <span class="stat-icon badge-soft-warning"><i class="bi bi-clock-history"></i></span>
+          <div>
+            <div class="fs-4 fw-bold text-warning-emphasis">&#2547;<%= Number(totals.dueAmount).toLocaleString() %></div>
+            <div class="text-muted small">Due (<%= totals.dueCount %>)</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="stat-card d-flex align-items-center gap-3">
+          <span class="stat-icon badge-soft-danger"><i class="bi bi-exclamation-triangle"></i></span>
+          <div>
+            <div class="fs-4 fw-bold text-danger">&#2547;<%= Number(totals.overdueAmount).toLocaleString() %></div>
+            <div class="text-muted small">Overdue (<%= totals.overdueCount %>)</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="stat-card d-flex align-items-center gap-3">
+          <span class="stat-icon badge-soft-primary"><i class="bi bi-calculator"></i></span>
+          <div>
+            <div class="fs-4 fw-bold text-primary">&#2547;<%= Number(totals.expectedAmount).toLocaleString() %></div>
+            <div class="text-muted small">Total Expected</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Per-Tuition Breakdown -->
+    <% if (perTuition.length === 0) { %>
+      <div class="otms-card p-5 text-center">
+        <i class="bi bi-wallet2 fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No tuition dues recorded for this period</h5>
+        <p class="text-muted small mb-3">
+          Once you have active tuitions with monthly dues, their paid, due, and overdue breakdown will appear here.
+        </p>
+        <a href="/tuitions/dues" class="btn btn-primary rounded-pill px-4">View All Dues</a>
+      </div>
+    <% } else { %>
+      <div class="otms-card p-0 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted">
+              <tr>
+                <th class="ps-4">Tuition</th>
+                <th>Student</th>
+                <th>Tuition Status</th>
+                <th class="text-end">Paid</th>
+                <th class="text-end">Due</th>
+                <th class="text-end">Overdue</th>
+                <th class="text-end">Total</th>
+                <th class="pe-4 text-end">Details</th>
+              </tr>
+            </thead>
+            <tbody class="small">
+              <% perTuition.forEach((row) => { %>
+                <tr>
+                  <td class="ps-4">
+                    <div class="fw-semibold"><%= row.subject %></div>
+                    <div class="text-muted" style="font-size: 0.78rem;">
+                      <%= row.classLevel %> &bull; &#2547;<%= Number(row.currentMonthlyFee).toLocaleString() %>/mo
+                    </div>
+                  </td>
+                  <td><%= row.studentName %></td>
+                  <td>
+                    <span class="badge rounded-pill <%= row.tuitionStatus === 'active' ? 'badge-soft-success' : 'badge-soft-secondary' %> text-capitalize">
+                      <%= row.tuitionStatus %>
+                    </span>
+                  </td>
+                  <td class="text-end fw-semibold text-success">&#2547;<%= Number(row.paidAmount).toLocaleString() %></td>
+                  <td class="text-end fw-semibold text-warning-emphasis">&#2547;<%= Number(row.dueAmount).toLocaleString() %></td>
+                  <td class="text-end fw-semibold text-danger">&#2547;<%= Number(row.overdueAmount).toLocaleString() %></td>
+                  <td class="text-end fw-bold text-primary">&#2547;<%= Number(row.expectedAmount).toLocaleString() %></td>
+                  <td class="pe-4 text-end">
+                    <a href="/tuitions/dues?tuitionId=<%= row.tuitionId %>" class="btn btn-sm btn-outline-primary rounded-pill">
+                      View Dues
+                    </a>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+            <tfoot class="table-light fw-bold small">
+              <tr>
+                <td colspan="3" class="ps-4">Total</td>
+                <td class="text-end text-success">&#2547;<%= Number(totals.paidAmount).toLocaleString() %></td>
+                <td class="text-end text-warning-emphasis">&#2547;<%= Number(totals.dueAmount).toLocaleString() %></td>
+                <td class="text-end text-danger">&#2547;<%= Number(totals.overdueAmount).toLocaleString() %></td>
+                <td class="text-end text-primary">&#2547;<%= Number(totals.expectedAmount).toLocaleString() %></td>
+                <td class="pe-4"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
