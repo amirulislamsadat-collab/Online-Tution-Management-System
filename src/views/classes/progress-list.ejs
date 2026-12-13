@@ -1,0 +1,57 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<% const isTutor = currentUser.role === 'tutor'; %>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <h2 class="fw-bold mb-1">Progress Reports</h2>
+      <p class="text-muted small mb-0">
+        Every tuition gets a report for each month: online classes attended, homework and marks, and the fee status.
+        <%= isTutor ? 'Add your remarks to each report.' : 'You can print a report or share it with your guardian.' %>
+      </p>
+    </div>
+
+    <% if (tuitions.length === 0) { %>
+      <div class="otms-card p-5 text-center">
+        <i class="bi bi-file-earmark-bar-graph fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No tuitions yet</h5>
+        <p class="text-muted small mb-3">Reports are made for active tuitions.</p>
+        <a href="/tuitions/posts" class="btn btn-primary rounded-pill px-4">Go to the Tuition Board</a>
+      </div>
+    <% } else { %>
+      <div class="row g-4">
+        <% tuitions.forEach((t) => { %>
+          <div class="col-md-6">
+            <div class="otms-card p-4 h-100">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge rounded-pill badge-soft-success">Tuition</span>
+                <% if (t.status === 'ended') { %><span class="badge rounded-pill bg-secondary">Ended</span><% } %>
+              </div>
+              <h5 class="fw-bold mb-1"><%= t.subject %></h5>
+              <p class="text-muted small mb-3">
+                <%= t.classLevel %> &bull; <%= isTutor ? 'Student: ' + t.studentName : 'Tutor: ' + t.tutorName %>
+              </p>
+              <div class="list-group list-group-flush">
+                <% t.months.forEach((m) => { %>
+                  <a href="/classes/progress/<%= t.id %>/<%= m.month %>"
+                    class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+                    <span><i class="bi bi-file-earmark-text me-2 text-primary"></i><%= m.label %></span>
+                    <span>
+                      <% if (m.hasRemarks) { %><span class="badge rounded-pill badge-soft-primary">Remarks</span><% } %>
+                      <% if (m.isShared) { %><span class="badge rounded-pill badge-soft-success">Shared</span><% } %>
+                    </span>
+                  </a>
+                <% }) %>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
