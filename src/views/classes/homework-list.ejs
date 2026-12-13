@@ -1,0 +1,77 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<%
+  const isTutor = currentUser.role === 'tutor';
+  const fmt = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+%>
+
+<main class="py-4 py-md-5">
+  <div class="container">
+    <div class="mb-4">
+      <h2 class="fw-bold mb-1">Homework</h2>
+      <p class="text-muted small mb-0">
+        <% if (isTutor) { %>
+          Give homework to your batches and tuitions, then grade the answers.
+        <% } else { %>
+          Your homework from every batch and tuition. Answers sent after the due time are marked late.
+        <% } %>
+      </p>
+    </div>
+
+    <% if (groups.length === 0) { %>
+      <div class="otms-card p-5 text-center">
+        <i class="bi bi-journal-check fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No batches or tuitions yet</h5>
+        <p class="text-muted small mb-3">Homework is given to group batches and active tuitions.</p>
+        <a href="<%= isTutor ? '/classes/batches/new' : '/classes/batches' %>" class="btn btn-primary rounded-pill px-4">
+          <%= isTutor ? 'Create a Batch' : 'Browse Batches' %>
+        </a>
+      </div>
+    <% } else { %>
+      <div class="row g-4">
+        <% groups.forEach((g) => { %>
+          <div class="col-md-6 col-lg-4">
+            <div class="otms-card p-4 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge rounded-pill <%= g.type === 'batch' ? 'badge-soft-primary' : 'badge-soft-success' %>"><%= g.label %></span>
+                <% if (isTutor && g.toGrade > 0) { %>
+                  <span class="badge rounded-pill bg-warning text-dark"><%= g.toGrade %> to grade</span>
+                <% } else if (!isTutor && g.toDo > 0) { %>
+                  <span class="badge rounded-pill bg-danger"><%= g.toDo %> to do</span>
+                <% } else if (!g.isOpen) { %>
+                  <span class="badge rounded-pill bg-secondary">Ended</span>
+                <% } %>
+              </div>
+
+              <h5 class="fw-bold mb-1"><%= g.subject %></h5>
+              <p class="text-muted small mb-3">
+                <%= g.classLevel %> &bull;
+                <%= isTutor ? g.studentCount + ' student' + (g.studentCount === 1 ? '' : 's') : 'Tutor: ' + g.tutorName %>
+              </p>
+
+              <div class="small mb-3">
+                <div><span class="text-muted">Homework given:</span> <strong><%= g.homeworkCount %></strong></div>
+                <% if (!isTutor) { %>
+                  <div>
+                    <span class="text-muted">Next due:</span>
+                    <strong><%= g.nextDue ? g.nextDue.title + ' (' + fmt(g.nextDue.dueAt) + ')' : 'Nothing due' %></strong>
+                  </div>
+                <% } %>
+              </div>
+
+              <div class="mt-auto d-grid">
+                <a href="/classes/homework/<%= g.type %>/<%= g.id %>" class="btn btn-outline-primary rounded-pill">
+                  <%= isTutor && g.isOpen ? 'Give & Grade Homework' : 'Open Homework' %>
+                </a>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
