@@ -78,6 +78,12 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: true,
     },
+    // When the user last signed in. Empty until the first sign-in, which is how the app
+    // knows to say "Welcome" the first time and "Welcome back" after that.
+    lastLoginAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
     verificationStatus: {   //one of unverified, pending, verified (default unverified)
       type: DataTypes.ENUM('unverified', 'pending', 'verified'),
       allowNull: false,
