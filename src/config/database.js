@@ -16,6 +16,9 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT) || 3306,
     dialect: 'mysql',
+    // Hand Sequelize the driver directly. Sequelize loads "mysql2" by name, and Vercel then
+    // leaves it out of the deployed files ("Please install mysql2 package manually").
+    dialectModule: require('mysql2'),
     ...(useReadCommitted ? { isolationLevel: 'READ COMMITTED' } : {}),
     logging: process.env.NODE_ENV === 'development' ? false : false,
     pool: {

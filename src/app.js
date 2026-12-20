@@ -33,6 +33,8 @@ const app = express();
 
 // View engine
 app.set('view engine', 'ejs');
+// Register ejs directly. Express loads it by name, and Vercel can then leave it out of the deployed files.
+app.engine('ejs', require('ejs').__express);
 app.set('views', path.join(__dirname, 'views'));
 
 // Body parsing & method override
