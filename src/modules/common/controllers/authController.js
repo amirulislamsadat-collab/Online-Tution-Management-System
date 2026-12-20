@@ -1,11 +1,33 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { User } = require('../../../models');
 const { isGoogleAuthConfigured } = require('../../../config/passport');
+
+// A device is "known" when its browser carries the otms_device cookie, a random token we give
+// it the first time someone signs in or signs up on it. A new phone or laptop has no such
+// cookie, so it is greeted as new. (No cookie-parser library: we read the one cookie by hand.)
+const DEVICE_COOKIE = 'otms_device';
+
+function isKnownDevice(req) {
+  const header = req.headers.cookie || '';
+  return header.split(';').some((part) => part.trim().startsWith(`${DEVICE_COOKIE}=`));
+}
+
+function rememberDevice(req, res) {
+  if (isKnownDevice(req)) return; // already has its token
+  res.cookie(DEVICE_COOKIE, crypto.randomBytes(16).toString('hex'), {
+    maxAge: 2 * 365 * 24 * 60 * 60 * 1000, // about 2 years
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+  });
+}
 
 exports.showLogin = (req, res) => {
   res.render('common/login', {
     title: 'Sign In | OTMS',
     googleAuthEnabled: isGoogleAuthConfigured(),
+    returningDevice: isKnownDevice(req), // decides "Welcome Back" or "Welcome to OTMS" in the heading
   });
 };
 
@@ -48,7 +70,7 @@ exports.login = async (req, res) => {
     }
 
     req.session.userId = user.id;
-    req.session.flash = { type: 'success', message: await recordSignIn(user) };
+    req.session.flash = { type: 'success', message: await recordSignIn(user, req, res) };
     return res.redirect('/dashboard');
   } catch (err) {
     console.error('Login error:', err);
@@ -97,6 +119,7 @@ exports.signup = async (req, res) => {
       lastLoginAt: new Date(), // signing up counts as the first sign-in
     });
 
+    rememberDevice(req, res); // this device is now known
     req.session.userId = user.id;
     req.session.flash = {
       type: 'success',
@@ -110,10 +133,12 @@ exports.signup = async (req, res) => {
   }
 };
 
-// Saves the time of this sign-in and returns the greeting to show: "Welcome" the very first
-// time (lastLoginAt is still empty), "Welcome back" every time after that.
-async function recordSignIn(user) {
-  const isFirstTime = !user.lastLoginAt;
+// Saves the time of this sign-in and returns the greeting to show. It says "Welcome" the first
+// time for this account (lastLoginAt is still empty) or the first time on this device (no
+// device cookie yet), and "Welcome back" otherwise.
+async function recordSignIn(user, req, res) {
+  const isFirstTime = !user.lastLoginAt || !isKnownDevice(req);
+  rememberDevice(req, res);
   await user.update({ lastLoginAt: new Date() });
   return isFirstTime
     ? `Welcome to OTMS, ${user.name}!`
@@ -138,7 +163,7 @@ exports.googleCallback = async (req, res) => {
   req.session.userId = req.user.id;
   let greeting = `Welcome, ${req.user.name}!`;
   try {
-    greeting = await recordSignIn(req.user);
+    greeting = await recordSignIn(req.user, req, res);
   } catch (err) {
     console.error('Could not save sign-in time:', err.message); // the sign-in itself still works
   }
