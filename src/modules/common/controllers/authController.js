@@ -48,7 +48,7 @@ exports.login = async (req, res) => {
     }
 
     req.session.userId = user.id;
-    req.session.flash = { type: 'success', message: `Welcome back, ${user.name}!` };
+    req.session.flash = { type: 'success', message: await recordSignIn(user) };
     return res.redirect('/dashboard');
   } catch (err) {
     console.error('Login error:', err);
@@ -94,6 +94,7 @@ exports.signup = async (req, res) => {
       phone: phone ? phone.trim() : null,
       area: area ? area.trim() : null,
       needsRoleSelection: false,
+      lastLoginAt: new Date(), // signing up counts as the first sign-in
     });
 
     req.session.userId = user.id;
@@ -109,7 +110,17 @@ exports.signup = async (req, res) => {
   }
 };
 
-exports.googleCallback = (req, res) => {
+// Saves the time of this sign-in and returns the greeting to show: "Welcome" the very first
+// time (lastLoginAt is still empty), "Welcome back" every time after that.
+async function recordSignIn(user) {
+  const isFirstTime = !user.lastLoginAt;
+  await user.update({ lastLoginAt: new Date() });
+  return isFirstTime
+    ? `Welcome to OTMS, ${user.name}!`
+    : `Welcome back, ${user.name}!`;
+}
+
+exports.googleCallback = async (req, res) => {
   if (!req.user) {
     req.session.flash = { type: 'danger', message: 'Google authentication failed.' };
     return res.redirect('/auth/login');
@@ -125,10 +136,16 @@ exports.googleCallback = (req, res) => {
   }
 
   req.session.userId = req.user.id;
-  if (req.user.needsRoleSelection) {
-    return res.redirect('/auth/select-role');
+  let greeting = `Welcome, ${req.user.name}!`;
+  try {
+    greeting = await recordSignIn(req.user);
+  } catch (err) {
+    console.error('Could not save sign-in time:', err.message); // the sign-in itself still works
   }
-  req.session.flash = { type: 'success', message: `Signed in as ${req.user.name}` };
+  if (req.user.needsRoleSelection) {
+    return res.redirect('/auth/select-role'); // new Google user: the role page welcomes them
+  }
+  req.session.flash = { type: 'success', message: greeting };
   return res.redirect('/dashboard');
 };
 
