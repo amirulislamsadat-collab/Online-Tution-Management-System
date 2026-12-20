@@ -69,11 +69,14 @@ app.use(
 
 // Save the session before every redirect. With a remote database the save takes a moment, and
 // without this the browser can ask for the next page before its login / flash message is stored.
+// We always call Express's own redirect (app.response.redirect, status 302). On Vercel the
+// platform puts its own redirect on res, which answers 307, and after a form POST a 307 makes
+// the browser POST again to the next page, which breaks login and every other form.
+const expressRedirect = app.response.redirect;
 app.use((req, res, next) => {
-  const redirect = res.redirect.bind(res);
   res.redirect = (...args) => {
-    if (!req.session) return redirect(...args);
-    return req.session.save(() => redirect(...args));
+    if (!req.session) return expressRedirect.apply(res, args);
+    return req.session.save(() => expressRedirect.apply(res, args));
   };
   next();
 });
