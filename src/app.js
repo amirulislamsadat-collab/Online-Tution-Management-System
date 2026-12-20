@@ -65,6 +65,17 @@ app.use(
   })
 );
 
+// Save the session before every redirect. With a remote database the save takes a moment, and
+// without this the browser can ask for the next page before its login / flash message is stored.
+app.use((req, res, next) => {
+  const redirect = res.redirect.bind(res);
+  res.redirect = (...args) => {
+    if (!req.session) return redirect(...args);
+    return req.session.save(() => redirect(...args));
+  };
+  next();
+});
+
 app.use(passport.initialize());
 app.use(passport.session());
 
