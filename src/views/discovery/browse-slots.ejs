@@ -83,6 +83,7 @@
                   <div class="small text-muted text-center">You already have a trial with this tutor.</div>
                 <% } else { %>
                   <form action="/discovery/trials/slots/<%= slot.id %>/book" method="POST" data-confirm="Request this trial class?">
+                    <input type="text" class="form-control border-start-0" id="name" name="note" placeholder="What would you like to practise?" />
                     <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 w-100 fw-semibold">Book Trial Class</button>
                   </form>
                 <% } %>
