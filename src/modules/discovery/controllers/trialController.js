@@ -49,6 +49,7 @@ const validateSlotInput = (body) => {
   const date = (body.date || '').trim();
   const startTime = (body.startTime || '').trim();
   const endTime = (body.endTime || '').trim();
+  const note = (body.note || '').trim();
 
   if (subject.length < 2 || subject.length > 120) {
     return { error: 'Subject is required (2-120 characters).' };
@@ -68,7 +69,10 @@ const validateSlotInput = (body) => {
   if (isPast(date, startTime)) {
     return { error: 'A trial slot must start in the future.' };
   }
-  return { values: { subject, mode, date, startTime, endTime } };
+  if (note.length!=0 && (note.length<5 || note.length>200)){
+    return {error: "A note should be between 5 to 200 characters if provided. "}
+  }
+  return { values: { subject, mode, date, startTime, endTime, note } };
 };
 
 const renderSlotForm = (res, { slot, isEdit, error, status = 200 }) => {
@@ -371,10 +375,15 @@ exports.bookSlot = async (req, res) => {
 
     // Lock the slot row so two students cannot book it at the same time.
     const slot = await TrialSlot.findByPk(req.params.id, { transaction: t, lock: t.LOCK.UPDATE });
+    const note = req.body.note
     if (!slot) return fail(404, 'Trial slot not found.');
     if (slot.tutorId === studentId) return fail(400, 'You cannot book your own trial slot.');
     if (slot.status !== 'available' || isPast(slot.date, slot.startTime)) {
       return fail(409, 'This trial slot is no longer available.');
+    }
+    if (note.length!=0 && (note.length<5 || note.length>200)){
+      return fail(409, 'A note has to be between 5 and 200 characters.'
+      )
     }
 
     // One trial slot per tutor (declined / cancelled bookings do not count).
@@ -400,6 +409,7 @@ exports.bookSlot = async (req, res) => {
         tutorId: slot.tutorId,
         status: 'pending',
         activeKey: `${studentId}-${slot.tutorId}`,
+        note: note,
       },
       { transaction: t }
     );

@@ -37,6 +37,10 @@ const TrialBooking = sequelize.define(
       allowNull: true,
       unique: true,
     },
+    note: {
+      type: DataTypes.STRING(200),
+      allowNull: true,
+    },
   },
   {
     tableName: 'trial_bookings',

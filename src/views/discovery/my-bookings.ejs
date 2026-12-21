@@ -37,6 +37,7 @@
                 <th>Mode</th>
                 <th>Status</th>
                 <th class="text-end">Action</th>
+                <th>Note</th>
               </tr>
             </thead>
             <tbody>
@@ -51,7 +52,9 @@
                   <td>
                     <% if (b.slot) { %>
                       <div><%= fmtDate(b.slot.date) %></div>
-                      <div class="small text-muted"><%= hhmm(b.slot.startTime) %> &ndash; <%= hhmm(b.slot.endTime) %></div>
+                      <div class="small text-muted"><%= hhmm(b.slot.startTime) %> &ndash; <%= hhmm(b.slot.endTime) %>
+                      <div class="small text-muted"><%= b.note %>
+                      </div>
                     <% } %>
                   </td>
                   <td><%= b.slot ? (b.slot.mode === 'home' ? 'At home' : 'Online') : '-' %></td>
@@ -63,6 +66,7 @@
                       </form>
                     <% } %>
                   </td>
+                  <td><%= b.note ? b.note : '-' %></td>
                 </tr>
               <% }) %>
             </tbody>

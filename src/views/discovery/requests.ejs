@@ -36,6 +36,7 @@
                 <th>Mode</th>
                 <th>Status</th>
                 <th class="text-end">Actions</th>
+                <th>Note</th>
               </tr>
             </thead>
             <tbody>
@@ -73,6 +74,7 @@
                       <% } %>
                     <% } %>
                   </td>
+                  <td><%= b.note ? b.note : '-' %></td>
                 </tr>
               <% }) %>
             </tbody>
